@@ -77,12 +77,8 @@ class Button extends HTMLElement {
         if (this.hasAttribute('disabled')) {
             this._btn.classList.add('disabled')
             this._btn.setAttribute('disabled', '')
-            this._btn.setAttribute('aria-disabled', 'true')
-            this._btn.tabIndex = -1
         } else {
             this._btn.removeAttribute('disabled')
-            this._btn.removeAttribute('aria-disabled')
-            this._btn.removeAttribute('tabindex')
         }
     }
 }
