@@ -17,11 +17,11 @@ import (
 )
 
 func main() {
-	config.StartDB()
-
 	if err := godotenv.Load(); err != nil {
 		log.Println("Warning: .env file not found")
 	}
+	
+	config.StartDB()
 
 	clientURL := os.Getenv("CLIENT_URL")
 	if clientURL == "" {
