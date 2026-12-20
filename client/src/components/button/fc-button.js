@@ -7,13 +7,14 @@ class Button extends HTMLElement {
 
     constructor() {
         super()
-        
+    
         const shadow = this.attachShadow({ mode: 'open' })
-        
+    
         shadow.adoptedStyleSheets = [buttonStyles]
-        shadow.innerHTML = `<button id="btn"><slot></slot></button>`
-
+        shadow.innerHTML = `<button id="btn"><slot id="label"></slot></button>`
+    
         this._btn = shadow.getElementById('btn')
+        this._label = shadow.getElementById('label')
         this._handleClick = this._handleClick.bind(this)
     }
 
@@ -55,13 +56,7 @@ class Button extends HTMLElement {
     }
 
     _updateContent() {
-        const hasContent = Array.from(this.childNodes).some(
-            node => node.nodeType !== Node.COMMENT_NODE
-        )
-        
-        if (!hasContent) {
-            this._btn.textContent = this.getAttribute('text') || 'Ação'
-        }
+        this._label.textContent = this.getAttribute('text') || 'Ação'
     }
 
     _updateClasses() {
