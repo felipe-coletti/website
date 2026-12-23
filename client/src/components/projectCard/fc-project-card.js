@@ -68,7 +68,7 @@ sheet.replaceSync(`
 
 class ProjectCard extends HTMLElement {
     static get observedAttributes() {
-        return ['to', 'src', 'heading']
+        return ['to', 'src', 'srcset', 'heading']
     }
 
     constructor() {
@@ -79,7 +79,7 @@ class ProjectCard extends HTMLElement {
         shadow.adoptedStyleSheets = [baseStyles, sheet]
         shadow.innerHTML = `
             <a class="card" part="card">
-                <img class="image" part="image" alt="" loading="lazy">
+                <img class="image" part="image" alt="" loading="lazy" sizes="(max-width: 640px) 100vw, 400px">
                 <div class="overlay">
                     <h2 class="title" part="title"></h2>
                 </div>
@@ -111,6 +111,13 @@ class ProjectCard extends HTMLElement {
         else this.removeAttribute('src')
     }
 
+    // Larguras disponíveis da capa (ex: "a-480.jpg 480w, a-960.jpg 960w"); o navegador escolhe a menor que serve
+    get srcset() { return this.getAttribute('srcset') || '' }
+    set srcset(val) {
+        if (val) this.setAttribute('srcset', val)
+        else this.removeAttribute('srcset')
+    }
+
     get heading() { return this.getAttribute('heading') || 'Untitled' }
     set heading(val) { this.setAttribute('heading', val) }
 
@@ -119,9 +126,13 @@ class ProjectCard extends HTMLElement {
         this._title.textContent = this.heading
 
         if (this.src) {
+            if (this.srcset) this._image.srcset = this.srcset
+            else this._image.removeAttribute('srcset')
+
             this._image.src = this.src
             this._image.hidden = false
         } else {
+            this._image.removeAttribute('srcset')
             this._image.removeAttribute('src')
             this._image.hidden = true
         }

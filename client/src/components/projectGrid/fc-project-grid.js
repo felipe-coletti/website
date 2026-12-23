@@ -33,7 +33,8 @@ class ProjectGrid extends HTMLElement {
 
             card.to = `/work/${encodeURIComponent(project.slug)}`
             card.heading = project.title
-            card.src = project.cover
+            card.src = project.cover?.src
+            card.srcset = project.cover?.srcset
 
             return card
         })

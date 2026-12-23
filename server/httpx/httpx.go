@@ -4,8 +4,11 @@ package httpx
 
 import (
 	"encoding/json"
+	"io/fs"
 	"log"
 	"net/http"
+	"os"
+	"strings"
 	"time"
 )
 
@@ -69,27 +72,38 @@ func Logger(next http.Handler) http.Handler {
 	})
 }
 
-// CORS libera a origem do client quando ele é servido de outro endereço (desenvolvimento)
+// CORS libera a origem do client quando ele é servido de outro endereço (desenvolvimento).
+// Requisições da própria origem passam direto: o navegador envia Origin até em scripts de módulo
+// do mesmo site. Outras origens não recebem cabeçalhos CORS, então o navegador bloqueia a leitura.
 func CORS(allowedOrigin string, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		origin := r.Header.Get("Origin")
-		if origin == "" {
+		h := w.Header()
+
+		if origin != "" {
+			h.Add("Vary", "Origin")
+		}
+
+		if origin == "" || sameOrigin(origin, r.Host) {
 			next.ServeHTTP(w, r)
 			return
 		}
 
-		h := w.Header()
-		h.Add("Vary", "Origin")
+		preflight := r.Method == http.MethodOptions && r.Header.Get("Access-Control-Request-Method") != ""
 
 		if origin != allowedOrigin {
-			w.WriteHeader(http.StatusForbidden)
+			if preflight {
+				w.WriteHeader(http.StatusForbidden)
+				return
+			}
+			next.ServeHTTP(w, r)
 			return
 		}
 
 		h.Set("Access-Control-Allow-Origin", origin)
 		h.Set("Access-Control-Allow-Credentials", "true")
 
-		if r.Method == http.MethodOptions && r.Header.Get("Access-Control-Request-Method") != "" {
+		if preflight {
 			h.Set("Access-Control-Allow-Methods", "GET,POST,PUT,DELETE,OPTIONS")
 			h.Set("Access-Control-Allow-Headers", "Origin,Content-Type,Accept")
 			h.Set("Access-Control-Max-Age", "43200")
@@ -99,4 +113,36 @@ func CORS(allowedOrigin string, next http.Handler) http.Handler {
 
 		next.ServeHTTP(w, r)
 	})
+}
+
+// Compara só o host: atrás de um proxy com HTTPS, o servidor recebe http, mas o Origin é https
+func sameOrigin(origin, host string) bool {
+	_, originHost, ok := strings.Cut(origin, "://")
+	return ok && strings.EqualFold(originHost, host)
+}
+
+// FileServer serve os arquivos de dir sem listar o conteúdo dos diretórios
+func FileServer(dir string) http.Handler {
+	return http.FileServerFS(noListing{os.DirFS(dir)})
+}
+
+type noListing struct{ fs.FS }
+
+func (n noListing) Open(name string) (fs.File, error) {
+	file, err := n.FS.Open(name)
+	if err != nil {
+		return nil, err
+	}
+
+	if info, err := file.Stat(); err == nil && info.IsDir() {
+		file.Close()
+		return nil, fs.ErrNotExist
+	}
+
+	return file, nil
+}
+
+// DecodeJSON lê o corpo JSON da requisição (até 1 MB)
+func DecodeJSON(w http.ResponseWriter, r *http.Request, value any) error {
+	return json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(value)
 }

@@ -1,7 +1,6 @@
 package main
 
 import (
-	"io/fs"
 	"log"
 	"net/http"
 	"os"
@@ -69,7 +68,7 @@ func serveClient(mux *http.ServeMux) {
 	srcDir := filepath.Join(clientDir, "src")
 	favicon := filepath.Join(clientDir, "favicon.svg")
 
-	mux.Handle("GET /src/", http.StripPrefix("/src", http.FileServerFS(noListing{os.DirFS(srcDir)})))
+	mux.Handle("GET /src/", http.StripPrefix("/src", httpx.FileServer(srcDir)))
 	mux.HandleFunc("GET /favicon.svg", func(w http.ResponseWriter, r *http.Request) {
 		http.ServeFile(w, r, favicon)
 	})
@@ -93,21 +92,4 @@ func serveClient(mux *http.ServeMux) {
 	})
 
 	log.Printf("Serving client from: %s", clientDir)
-}
-
-// noListing esconde a listagem de diretórios do http.FileServer
-type noListing struct{ fs.FS }
-
-func (n noListing) Open(name string) (fs.File, error) {
-	file, err := n.FS.Open(name)
-	if err != nil {
-		return nil, err
-	}
-
-	if info, err := file.Stat(); err == nil && info.IsDir() {
-		file.Close()
-		return nil, fs.ErrNotExist
-	}
-
-	return file, nil
 }

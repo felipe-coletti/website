@@ -40,7 +40,8 @@ CREATE TABLE works (
     content      TEXT,
     is_published BOOLEAN NOT NULL DEFAULT false,
     created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
-    published_at TIMESTAMPTZ
+    published_at TIMESTAMPTZ,
+    cover        JSONB
 );
 
 CREATE TABLE posts_tags (

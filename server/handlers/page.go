@@ -12,6 +12,7 @@ import (
 	"strings"
 	"unicode/utf8"
 	"website-backend/models"
+	"website-backend/queries"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -42,6 +43,7 @@ type pageMeta struct {
 	title       string
 	description string
 	ogType      string
+	image       string
 }
 
 // ServePage devolve o index.html com status e metadados (title, description, Open Graph)
@@ -77,13 +79,19 @@ func resolvePage(ctx context.Context, path string, fallbackDescription string) p
 	}
 
 	if slug, ok := strings.CutPrefix(path, "/blog/"); ok && !strings.Contains(slug, "/") {
-		post, err := getPublished[models.Post](ctx, postsTable, slug)
+		post, err := queries.GetPublished[models.Post](ctx, queries.Posts, slug)
 		return detailMeta(meta, err, post.Title, post.Content)
 	}
 
 	if slug, ok := strings.CutPrefix(path, "/work/"); ok && !strings.Contains(slug, "/") {
-		work, err := getPublished[models.Work](ctx, worksTable, slug)
-		return detailMeta(meta, err, work.Title, work.Content)
+		work, err := queries.GetPublished[models.Work](ctx, queries.Works, slug)
+		meta = detailMeta(meta, err, work.Title, work.Content)
+
+		if meta.status == http.StatusOK {
+			meta.image = work.CoverRef.LargestURL()
+		}
+
+		return meta
 	}
 
 	return notFoundMeta(meta)
@@ -138,7 +146,16 @@ func injectMeta(index string, meta pageMeta, url string) string {
 		`<meta property="og:type" content="` + meta.ogType + `">`,
 		`<meta property="og:title" content="` + html.EscapeString(ogTitle) + `">`,
 		`<meta property="og:description" content="` + escapedDescription + `">`,
-		`<meta name="twitter:card" content="summary">`,
+	}
+
+	// Com imagem, as prévias de links mostram a capa em destaque
+	if meta.image != "" {
+		tags = append(tags,
+			`<meta property="og:image" content="`+html.EscapeString(meta.image)+`">`,
+			`<meta name="twitter:card" content="summary_large_image">`,
+		)
+	} else {
+		tags = append(tags, `<meta name="twitter:card" content="summary">`)
 	}
 
 	if url != "" && meta.status == http.StatusOK {

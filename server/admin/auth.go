@@ -1,0 +1,124 @@
+package admin
+
+import (
+	"crypto/rand"
+	"encoding/hex"
+	"net/http"
+	"sync"
+	"time"
+	"website-backend/httpx"
+)
+
+const (
+	sessionCookie = "admin_session"
+	sessionTTL    = 8 * time.Hour
+)
+
+// Sessões em memória: o admin roda num único processo local, e reiniciá-lo só pede login de novo
+type sessions struct {
+	mu     sync.Mutex
+	expiry map[string]time.Time
+}
+
+func newSessions() *sessions {
+	return &sessions{expiry: map[string]time.Time{}}
+}
+
+func (s *sessions) create() (string, error) {
+	buf := make([]byte, 32)
+	if _, err := rand.Read(buf); err != nil {
+		return "", err
+	}
+
+	token := hex.EncodeToString(buf)
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	s.expiry[token] = time.Now().Add(sessionTTL)
+	return token, nil
+}
+
+func (s *sessions) valid(token string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	expiry, ok := s.expiry[token]
+	if ok && time.Now().After(expiry) {
+		delete(s.expiry, token)
+		return false
+	}
+
+	return ok
+}
+
+func (s *sessions) delete(token string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	delete(s.expiry, token)
+}
+
+func (a *App) login(w http.ResponseWriter, r *http.Request) {
+	var input struct {
+		Password string `json:"password"`
+	}
+
+	if err := httpx.DecodeJSON(w, r, &input); err != nil {
+		httpx.Error(w, http.StatusBadRequest, "Invalid request")
+		return
+	}
+
+	if !a.password.matches(input.Password) {
+		httpx.Error(w, http.StatusUnauthorized, "Wrong password")
+		return
+	}
+
+	token, err := a.sessions.create()
+	if err != nil {
+		httpx.Error(w, http.StatusInternalServerError, "Failed to create session")
+		return
+	}
+
+	setSessionCookie(w, token, int(sessionTTL.Seconds()))
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (a *App) logout(w http.ResponseWriter, r *http.Request) {
+	if cookie, err := r.Cookie(sessionCookie); err == nil {
+		a.sessions.delete(cookie.Value)
+	}
+
+	setSessionCookie(w, "", -1)
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (a *App) session(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (a *App) requireSession(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		cookie, err := r.Cookie(sessionCookie)
+
+		if err != nil || !a.sessions.valid(cookie.Value) {
+			httpx.Error(w, http.StatusUnauthorized, "Not logged in")
+			return
+		}
+
+		next(w, r)
+	}
+}
+
+// HttpOnly: o JavaScript não lê o cookie. SameSite=Strict: outros sites não conseguem enviá-lo.
+// Sem Secure, porque o admin roda em http://127.0.0.1.
+func setSessionCookie(w http.ResponseWriter, value string, maxAge int) {
+	http.SetCookie(w, &http.Cookie{
+		Name:     sessionCookie,
+		Value:    value,
+		Path:     "/",
+		MaxAge:   maxAge,
+		HttpOnly: true,
+		SameSite: http.SameSiteStrictMode,
+	})
+}
