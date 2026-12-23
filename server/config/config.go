@@ -1,31 +1,48 @@
 package config
 
 import (
-	"fmt"
+	"context"
 	"log"
 	"os"
+	"strings"
 
-	"gorm.io/driver/postgres"
-	"gorm.io/gorm"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-var DB *gorm.DB
+var DB *pgxpool.Pool
 
 func StartDB() {
-	dsn := fmt.Sprintf("host=%s port=%s user=%s password=%s dbname=%s sslmode=%s",
-		os.Getenv("DB_HOST"),
-		os.Getenv("DB_PORT"),
-		os.Getenv("DB_USER"),
-		os.Getenv("DB_PASSWORD"),
-		os.Getenv("DB_NAME"),
-		os.Getenv("DB_SSLMODE"),
-	)
+	settings := []struct{ key, env string }{
+		{"host", "DB_HOST"},
+		{"port", "DB_PORT"},
+		{"user", "DB_USER"},
+		{"password", "DB_PASSWORD"},
+		{"dbname", "DB_NAME"},
+		{"sslmode", "DB_SSLMODE"},
+	}
+
+	// Só entram as variáveis preenchidas: um valor vazio ("password= dbname=...")
+	// faria o parser ler o próximo par como valor
+	var parts []string
+	for _, s := range settings {
+		if value := os.Getenv(s.env); value != "" {
+			parts = append(parts, s.key+"='"+dsnEscaper.Replace(value)+"'")
+		}
+	}
+
+	ctx := context.Background()
 
 	var err error
-	DB, err = gorm.Open(postgres.Open(dsn), &gorm.Config{})
+	DB, err = pgxpool.New(ctx, strings.Join(parts, " "))
 	if err != nil {
+		log.Fatalf("Failed to configure database: %v", err)
+	}
+
+	if err := DB.Ping(ctx); err != nil {
 		log.Fatalf("Failed to connect to database: %v", err)
 	}
 
 	log.Println("PostgreSQL connection established")
 }
+
+var dsnEscaper = strings.NewReplacer(`\`, `\\`, `'`, `\'`)

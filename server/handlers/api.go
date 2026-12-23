@@ -1,147 +1,142 @@
 package handlers
 
 import (
+	"context"
+	"errors"
+	"log"
 	"net/http"
 	"strings"
 	"website-backend/config"
+	"website-backend/httpx"
 	"website-backend/models"
 
-	"github.com/gin-gonic/gin"
-	"gorm.io/gorm"
+	"github.com/jackc/pgx/v5"
 )
 
-// Só o que já foi publicado: marcado como publicado e com a data de publicação já alcançada.
-// Rascunhos e publicações agendadas para o futuro ficam de fora.
-func published(table string) func(*gorm.DB) *gorm.DB {
-	return func(db *gorm.DB) *gorm.DB {
-		return db.Where(table+".is_published = ? AND "+table+".published_at <= now()", true)
-	}
+// Posts e projetos têm a mesma estrutura, cada um com sua tabela de tags
+type entryTable struct {
+	table      string
+	joinTable  string
+	foreignKey string
 }
 
-func GetTags(c *gin.Context) {
-	var tags []models.Tag
-	if err := config.DB.Find(&tags).Error; err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch tags"})
-		return
-	}
-	c.JSON(http.StatusOK, tags)
+var (
+	postsTable = entryTable{"posts", "posts_tags", "post_id"}
+	worksTable = entryTable{"works", "works_tags", "work_id"}
+)
+
+// Colunas na ordem dos campos de models.Post e models.Work, com as tags agregadas em JSON.
+// Só o que já foi publicado: marcado como publicado e com a data de publicação já alcançada.
+// Rascunhos e publicações agendadas para o futuro ficam de fora.
+func (t entryTable) selectPublished() string {
+	return `SELECT e.id, e.title, e.slug, COALESCE(e.content, ''), e.is_published, e.created_at, e.published_at,
+		COALESCE((
+			SELECT json_agg(json_build_object('id', tg.id, 'name', tg.name, 'slug', tg.slug) ORDER BY tg.id)
+			FROM ` + t.joinTable + ` j JOIN tags tg ON tg.id = j.tag_id
+			WHERE j.` + t.foreignKey + ` = e.id
+		), '[]')
+		FROM ` + t.table + ` e
+		WHERE e.is_published AND e.published_at <= now()`
 }
 
 // Filtro de tag. Se existir uma tag com exatamente esse slug, só ela vale (links de tag e buscas completas);
 // senão, valem as tags cujo slug contém o trecho digitado (ex: "web-comp" encontra web-components).
-func taggedWith(table string, joinTable string, foreignKey string, query string) func(*gorm.DB) *gorm.DB {
-	query = strings.ToLower(strings.TrimSpace(query))
-	pattern := "%" + likeEscaper.Replace(query) + "%"
-
-	return func(db *gorm.DB) *gorm.DB {
-		return db.Where(table+".id IN (SELECT "+foreignKey+" FROM "+joinTable+" WHERE tag_id IN ("+
-			"SELECT id FROM tags WHERE CASE WHEN EXISTS (SELECT 1 FROM tags WHERE slug = ?) THEN slug = ? ELSE slug LIKE ? END))",
-			query, query, pattern)
-	}
+func (t entryTable) taggedWith() string {
+	return ` AND e.id IN (SELECT ` + t.foreignKey + ` FROM ` + t.joinTable + ` WHERE tag_id IN (
+		SELECT id FROM tags WHERE CASE WHEN EXISTS (SELECT 1 FROM tags WHERE slug = $1) THEN slug = $1 ELSE slug LIKE $2 END))`
 }
 
 var likeEscaper = strings.NewReplacer(`\`, `\\`, "%", `\%`, "_", `\_`)
 
-func GetPosts(c *gin.Context) {
-	var posts []models.Post
+func listPublished[T any](ctx context.Context, t entryTable, tag string) ([]T, error) {
+	sql := t.selectPublished()
+	var args []any
 
-	query := config.DB.Preload("Tags").Scopes(published("posts"))
-
-	if tag := c.Query("tag"); tag != "" {
-		query = query.Scopes(taggedWith("posts", "posts_tags", "post_id", tag))
+	if tag = strings.ToLower(strings.TrimSpace(tag)); tag != "" {
+		sql += t.taggedWith()
+		args = append(args, tag, "%"+likeEscaper.Replace(tag)+"%")
 	}
 
-	if err := query.Order("published_at DESC").Find(&posts).Error; err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch posts"})
-		return
-	}
-
-	c.JSON(http.StatusOK, posts)
+	return queryAll[T](ctx, sql+" ORDER BY e.published_at DESC", args...)
 }
 
-func GetWorks(c *gin.Context) {
-	var works []models.Work
-
-	query := config.DB.Preload("Tags").Scopes(published("works"))
-
-	if tag := c.Query("tag"); tag != "" {
-		query = query.Scopes(taggedWith("works", "works_tags", "work_id", tag))
-	}
-
-	if err := query.Order("published_at DESC").Find(&works).Error; err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch projects"})
-		return
-	}
-
-	c.JSON(http.StatusOK, works)
+func getPublished[T any](ctx context.Context, t entryTable, slug string) (T, error) {
+	return queryOne[T](ctx, t.selectPublished()+" AND e.slug = $1", slug)
 }
 
-func GetTagBySlug(c *gin.Context) {
-	slug := c.Param("slug")
-	var tag models.Tag
-
-	if err := config.DB.Where("slug = ?", slug).First(&tag).Error; err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "Tag not found"})
-		return
-	}
-
-	c.JSON(http.StatusOK, tag)
+func queryAll[T any](ctx context.Context, sql string, args ...any) ([]T, error) {
+	rows, _ := config.DB.Query(ctx, sql, args...)
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[T])
 }
 
-func GetPostBySlug(c *gin.Context) {
-	slug := c.Param("slug")
-	var post models.Post
-
-	if err := config.DB.Preload("Tags").Scopes(published("posts")).Where("slug = ?", slug).First(&post).Error; err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "Post not found"})
-		return
-	}
-
-	c.JSON(http.StatusOK, post)
+func queryOne[T any](ctx context.Context, sql string, args ...any) (T, error) {
+	rows, _ := config.DB.Query(ctx, sql, args...)
+	return pgx.CollectOneRow(rows, pgx.RowToStructByPos[T])
 }
 
-func GetWorkBySlug(c *gin.Context) {
-	slug := c.Param("slug")
-	var work models.Work
-
-	if err := config.DB.Preload("Tags").Scopes(published("works")).Where("slug = ?", slug).First(&work).Error; err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "Project not found"})
+func writeList[T any](w http.ResponseWriter, list []T, err error, message string) {
+	if err != nil {
+		log.Printf("%s: %v", message, err)
+		httpx.Error(w, http.StatusInternalServerError, message)
 		return
 	}
-
-	c.JSON(http.StatusOK, work)
+	httpx.JSON(w, http.StatusOK, list)
 }
 
-func GetContentByKey(c *gin.Context) {
-	key := c.Param("key")
-	var content models.SiteContent
-
-	if err := config.DB.Where("key = ?", key).First(&content).Error; err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "Content not found"})
+func writeOne[T any](w http.ResponseWriter, item T, err error, notFound string) {
+	if errors.Is(err, pgx.ErrNoRows) {
+		httpx.Error(w, http.StatusNotFound, notFound)
 		return
 	}
-
-	c.JSON(http.StatusOK, content)
+	if err != nil {
+		log.Printf("Database error: %v", err)
+		httpx.Error(w, http.StatusInternalServerError, "Internal server error")
+		return
+	}
+	httpx.JSON(w, http.StatusOK, item)
 }
 
-func GetAbout(c *gin.Context) {
-	var about models.About
-
-	if err := config.DB.First(&about, 1).Error; err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "About not found"})
-		return
-	}
-
-	c.JSON(http.StatusOK, about)
+func GetTags(w http.ResponseWriter, r *http.Request) {
+	tags, err := queryAll[models.Tag](r.Context(), "SELECT id, name, slug FROM tags ORDER BY id")
+	writeList(w, tags, err, "Failed to fetch tags")
 }
 
-func GetContactLinks(c *gin.Context) {
-	var links []models.ContactLink
+func GetTagBySlug(w http.ResponseWriter, r *http.Request) {
+	tag, err := queryOne[models.Tag](r.Context(), "SELECT id, name, slug FROM tags WHERE slug = $1", r.PathValue("slug"))
+	writeOne(w, tag, err, "Tag not found")
+}
 
-	if err := config.DB.Order("position, id").Find(&links).Error; err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch contact links"})
-		return
-	}
+func GetPosts(w http.ResponseWriter, r *http.Request) {
+	posts, err := listPublished[models.Post](r.Context(), postsTable, r.URL.Query().Get("tag"))
+	writeList(w, posts, err, "Failed to fetch posts")
+}
 
-	c.JSON(http.StatusOK, links)
+func GetPostBySlug(w http.ResponseWriter, r *http.Request) {
+	post, err := getPublished[models.Post](r.Context(), postsTable, r.PathValue("slug"))
+	writeOne(w, post, err, "Post not found")
+}
+
+func GetWorks(w http.ResponseWriter, r *http.Request) {
+	works, err := listPublished[models.Work](r.Context(), worksTable, r.URL.Query().Get("tag"))
+	writeList(w, works, err, "Failed to fetch projects")
+}
+
+func GetWorkBySlug(w http.ResponseWriter, r *http.Request) {
+	work, err := getPublished[models.Work](r.Context(), worksTable, r.PathValue("slug"))
+	writeOne(w, work, err, "Project not found")
+}
+
+func GetContentByKey(w http.ResponseWriter, r *http.Request) {
+	content, err := queryOne[models.SiteContent](r.Context(), "SELECT key, value, updated_at FROM site_content WHERE key = $1", r.PathValue("key"))
+	writeOne(w, content, err, "Content not found")
+}
+
+func GetAbout(w http.ResponseWriter, r *http.Request) {
+	about, err := queryOne[models.About](r.Context(), "SELECT title, content, updated_at FROM about WHERE id = 1")
+	writeOne(w, about, err, "About not found")
+}
+
+func GetContactLinks(w http.ResponseWriter, r *http.Request) {
+	links, err := queryAll[models.ContactLink](r.Context(), "SELECT id, type, label, url, position FROM contact_links ORDER BY position, id")
+	writeList(w, links, err, "Failed to fetch contact links")
 }

@@ -1,19 +1,19 @@
 package routes
 
 import (
+	"net/http"
 	"website-backend/handlers"
-
-	"github.com/gin-gonic/gin"
 )
 
-func SetupRoutes(r *gin.Engine) {
-	r.GET("/api/tags", handlers.GetTags)
-	r.GET("/api/tags/:slug", handlers.GetTagBySlug)
-	r.GET("/api/posts", handlers.GetPosts)
-	r.GET("/api/posts/:slug", handlers.GetPostBySlug)
-	r.GET("/api/works", handlers.GetWorks)
-	r.GET("/api/works/:slug", handlers.GetWorkBySlug)
-	r.GET("/api/content/:key", handlers.GetContentByKey)
-	r.GET("/api/about", handlers.GetAbout)
-	r.GET("/api/contacts", handlers.GetContactLinks)
+// Padrões "GET ..." também respondem a HEAD
+func SetupRoutes(mux *http.ServeMux) {
+	mux.HandleFunc("GET /api/tags", handlers.GetTags)
+	mux.HandleFunc("GET /api/tags/{slug}", handlers.GetTagBySlug)
+	mux.HandleFunc("GET /api/posts", handlers.GetPosts)
+	mux.HandleFunc("GET /api/posts/{slug}", handlers.GetPostBySlug)
+	mux.HandleFunc("GET /api/works", handlers.GetWorks)
+	mux.HandleFunc("GET /api/works/{slug}", handlers.GetWorkBySlug)
+	mux.HandleFunc("GET /api/content/{key}", handlers.GetContentByKey)
+	mux.HandleFunc("GET /api/about", handlers.GetAbout)
+	mux.HandleFunc("GET /api/contacts", handlers.GetContactLinks)
 }

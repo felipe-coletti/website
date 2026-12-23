@@ -1,19 +1,19 @@
 package handlers
 
 import (
+	"context"
 	"errors"
 	"html"
+	"io"
 	"log"
 	"net/http"
 	"os"
 	"regexp"
 	"strings"
 	"unicode/utf8"
-	"website-backend/config"
 	"website-backend/models"
 
-	"github.com/gin-gonic/gin"
-	"gorm.io/gorm"
+	"github.com/jackc/pgx/v5"
 )
 
 const (
@@ -46,23 +46,25 @@ type pageMeta struct {
 
 // ServePage devolve o index.html com status e metadados (title, description, Open Graph)
 // da rota, para buscadores e prévias de links, que não executam o JavaScript do client.
-func ServePage(indexFile string) gin.HandlerFunc {
-	return func(c *gin.Context) {
+func ServePage(indexFile string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
 		index, err := os.ReadFile(indexFile)
 		if err != nil {
 			log.Printf("Failed to read %s: %v", indexFile, err)
-			c.Status(http.StatusInternalServerError)
+			w.WriteHeader(http.StatusInternalServerError)
 			return
 		}
 
-		meta := resolvePage(c.Request.URL.Path, defaultDescription(index))
-		page := injectMeta(string(index), meta, absoluteURL(c.Request.URL.Path))
+		meta := resolvePage(r.Context(), r.URL.Path, defaultDescription(index))
+		page := injectMeta(string(index), meta, absoluteURL(r.URL.Path))
 
-		c.Data(meta.status, "text/html; charset=utf-8", []byte(page))
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.WriteHeader(meta.status)
+		io.WriteString(w, page)
 	}
 }
 
-func resolvePage(path string, fallbackDescription string) pageMeta {
+func resolvePage(ctx context.Context, path string, fallbackDescription string) pageMeta {
 	if len(path) > 1 {
 		path = strings.TrimRight(path, "/")
 	}
@@ -75,20 +77,20 @@ func resolvePage(path string, fallbackDescription string) pageMeta {
 	}
 
 	if slug, ok := strings.CutPrefix(path, "/blog/"); ok && !strings.Contains(slug, "/") {
-		var post models.Post
-		return detailMeta(meta, config.DB.Scopes(published("posts")).Where("slug = ?", slug).First(&post).Error, post.Title, post.Content)
+		post, err := getPublished[models.Post](ctx, postsTable, slug)
+		return detailMeta(meta, err, post.Title, post.Content)
 	}
 
 	if slug, ok := strings.CutPrefix(path, "/work/"); ok && !strings.Contains(slug, "/") {
-		var work models.Work
-		return detailMeta(meta, config.DB.Scopes(published("works")).Where("slug = ?", slug).First(&work).Error, work.Title, work.Content)
+		work, err := getPublished[models.Work](ctx, worksTable, slug)
+		return detailMeta(meta, err, work.Title, work.Content)
 	}
 
 	return notFoundMeta(meta)
 }
 
 func detailMeta(meta pageMeta, err error, title string, content string) pageMeta {
-	if errors.Is(err, gorm.ErrRecordNotFound) {
+	if errors.Is(err, pgx.ErrNoRows) {
 		return notFoundMeta(meta)
 	}
 
