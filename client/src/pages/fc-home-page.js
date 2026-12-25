@@ -48,7 +48,7 @@ class HomePage extends HTMLElement {
                 <section class="section">
                     <h1>Welcome</h1>
                     <div class="intro content" hidden></div>
-                    <div class="message intro-message" role="status" hidden><p class="text">Failed to load content</p></div>
+                    <div class="message intro-message" role="status" hidden><p class="text"></p></div>
                 </section>
                 <section class="section latest" hidden>
                     <h2>Latest blog posts</h2>
@@ -60,6 +60,7 @@ class HomePage extends HTMLElement {
 
         this._intro = shadow.querySelector('.intro')
         this._introMessage = shadow.querySelector('.intro-message')
+        this._introMessageText = this._introMessage.querySelector('.text')
         this._latest = shadow.querySelector('.latest')
         this._latestMessage = shadow.querySelector('.latest-message')
         this._postList = shadow.querySelector('fc-post-list')
@@ -74,16 +75,23 @@ class HomePage extends HTMLElement {
         try {
             const content = await api.content.get('welcome')
 
-            if (!content?.value) return
+            if (!content?.value) {
+                this._showIntroMessage('No content yet')
+                return
+            }
 
             // Text written by the author (future admin panel), treated as trusted HTML
             this._intro.innerHTML = content.value
             this._intro.hidden = false
         } catch (error) {
-            // A missing text comes back as null and leaves only the title; this is a real failure
             console.error(error)
-            this._introMessage.hidden = false
+            this._showIntroMessage('Failed to load content')
         }
+    }
+
+    _showIntroMessage(message) {
+        this._introMessageText.textContent = message
+        this._introMessage.hidden = false
     }
 
     async _loadLatestPosts() {
@@ -96,7 +104,7 @@ class HomePage extends HTMLElement {
             this._postList.posts = latest
             this._latest.hidden = false
         } catch (error) {
-            // With no posts the section stays hidden; a failure shows it with the message instead
+            // An empty list isn't an error: the section stays hidden. A failure shows it with the message
             console.error(error)
             this._postList.hidden = true
             this._latestMessage.hidden = false
