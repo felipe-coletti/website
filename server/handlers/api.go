@@ -82,7 +82,7 @@ func (s *Site) GetAbout(w http.ResponseWriter, r *http.Request) {
 	writeOne(w, about, err, "About not found")
 }
 
-func (s *Site) GetContactLinks(w http.ResponseWriter, r *http.Request) {
-	links, err := queries.ContactLinks(r.Context(), s.DB)
-	writeList(w, links, err, "Failed to fetch contact links")
+func (s *Site) GetContacts(w http.ResponseWriter, r *http.Request) {
+	contacts, err := queries.Contacts(r.Context(), s.DB)
+	writeList(w, contacts, err, "Failed to fetch contacts")
 }

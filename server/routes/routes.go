@@ -15,5 +15,5 @@ func SetupRoutes(mux *http.ServeMux, site *handlers.Site) {
 	mux.HandleFunc("GET /api/works/{slug}", site.GetWorkBySlug)
 	mux.HandleFunc("GET /api/content/{key}", site.GetContentByKey)
 	mux.HandleFunc("GET /api/about", site.GetAbout)
-	mux.HandleFunc("GET /api/contacts", site.GetContactLinks)
+	mux.HandleFunc("GET /api/contacts", site.GetContacts)
 }

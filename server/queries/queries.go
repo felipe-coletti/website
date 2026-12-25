@@ -115,11 +115,11 @@ func About(ctx context.Context, db *sql.DB) (models.About, error) {
 	}, "SELECT title, content, updated_at FROM about WHERE id = 1")
 }
 
-func ContactLinks(ctx context.Context, db *sql.DB) ([]models.ContactLink, error) {
-	return all(ctx, db, func(row scanner) (l models.ContactLink, err error) {
-		err = row.Scan(&l.ID, &l.Type, &l.Label, &l.URL, &l.Position)
-		return l, err
-	}, "SELECT id, type, label, url, position FROM contact_links ORDER BY position, id")
+func Contacts(ctx context.Context, db *sql.DB) ([]models.Contact, error) {
+	return all(ctx, db, func(row scanner) (c models.Contact, err error) {
+		err = row.Scan(&c.ID, &c.Type, &c.Label, &c.URL, &c.Position)
+		return c, err
+	}, "SELECT id, type, label, url, position FROM contacts ORDER BY position, id")
 }
 
 // scanner is what *sql.Row and *sql.Rows have in common

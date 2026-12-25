@@ -1,6 +1,6 @@
 package models
 
-type ContactLink struct {
+type Contact struct {
 	ID       uint   `json:"id"`
 	Type     string `json:"type"`
 	Label    string `json:"label"`
