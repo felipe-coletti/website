@@ -41,7 +41,7 @@ func main() {
 	routes.SetupRoutes(mux, site)
 	serveClient(mux, site, clientDir)
 
-	port := envOr("PORT", "8080")
+	port := envOr("APP_PORT", "8080")
 
 	if port[0] != ':' {
 		port = ":" + port
