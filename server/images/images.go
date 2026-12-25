@@ -1,13 +1,15 @@
 package images
 
 import (
+	"database/sql/driver"
+	"encoding/json"
 	"fmt"
 	"os"
 	"strconv"
 	"strings"
 )
 
-// Ref é o que fica salvo no banco (coluna JSONB, lida e gravada como JSON pelo pgx): a chave base no storage, o formato e as
+// Ref é o que fica salvo no banco (coluna JSONB): a chave base no storage, o formato e as
 // larguras geradas. Cada variante fica em "<key>-<largura>.<ext>", ex: works/3f9c1a2b-960.jpg.
 type Ref struct {
 	Key    string `json:"key"`
@@ -63,4 +65,10 @@ func (r *Ref) LargestURL() string {
 	}
 
 	return baseURL + "/" + r.VariantKey(r.Widths[len(r.Widths)-1])
+}
+
+// Value grava a referência como JSON na coluna JSONB
+func (r Ref) Value() (driver.Value, error) {
+	data, err := json.Marshal(r)
+	return string(data), err
 }

@@ -1,6 +1,7 @@
 package admin
 
 import (
+	"database/sql"
 	"errors"
 	"io"
 	"log"
@@ -11,10 +12,7 @@ import (
 	"website-backend/config"
 	"website-backend/httpx"
 	"website-backend/images"
-	"website-backend/models"
 	"website-backend/queries"
-
-	"github.com/jackc/pgx/v5"
 )
 
 const maxUploadSize = 20 << 20
@@ -44,7 +42,7 @@ func (input *workInput) normalize() error {
 
 // Diferente da API pública, lista tudo: rascunhos e agendados também
 func (a *App) listWorks(w http.ResponseWriter, r *http.Request) {
-	works, err := queries.ListAll[models.Work](r.Context(), queries.Works)
+	works, err := queries.AllWorks(r.Context())
 	if err != nil {
 		log.Printf("Failed to fetch projects: %v", err)
 		httpx.Error(w, http.StatusInternalServerError, "Failed to fetch projects")
@@ -68,7 +66,7 @@ func (a *App) createWork(w http.ResponseWriter, r *http.Request) {
 
 	// O slug fica de fora: o banco gera o ID de 6 caracteres
 	var id int
-	err := config.DB.QueryRow(r.Context(),
+	err := config.DB.QueryRowContext(r.Context(),
 		"INSERT INTO works (title, content, is_published, published_at) VALUES ($1, $2, $3, $4) RETURNING id",
 		input.Title, input.Content, input.IsPublished, input.PublishedAt,
 	).Scan(&id)
@@ -104,15 +102,14 @@ func (a *App) deleteWork(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	tag, err := config.DB.Exec(r.Context(), "DELETE FROM works WHERE id = $1", id)
+	result, err := config.DB.ExecContext(r.Context(), "DELETE FROM works WHERE id = $1", id)
 	if err != nil {
 		log.Printf("Failed to delete project: %v", err)
 		httpx.Error(w, http.StatusInternalServerError, "Failed to delete project")
 		return
 	}
 
-	if tag.RowsAffected() == 0 {
-		httpx.Error(w, http.StatusNotFound, "Project not found")
+	if !changedWork(w, result) {
 		return
 	}
 
@@ -131,7 +128,7 @@ func (a *App) uploadCover(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if _, err := queries.GetByID[models.Work](r.Context(), queries.Works, id); err != nil {
+	if _, err := queries.WorkByID(r.Context(), id); err != nil {
 		writeWorkError(w, err)
 		return
 	}
@@ -180,16 +177,15 @@ func (a *App) removeCover(w http.ResponseWriter, r *http.Request) {
 }
 
 // Executa um UPDATE no projeto ($1 = id) e responde com o projeto atualizado
-func (a *App) execOnWork(w http.ResponseWriter, r *http.Request, id int, message string, sql string, args ...any) {
-	tag, err := config.DB.Exec(r.Context(), sql, append([]any{id}, args...)...)
+func (a *App) execOnWork(w http.ResponseWriter, r *http.Request, id int, message string, query string, args ...any) {
+	result, err := config.DB.ExecContext(r.Context(), query, append([]any{id}, args...)...)
 	if err != nil {
 		log.Printf("%s: %v", message, err)
 		httpx.Error(w, http.StatusInternalServerError, message)
 		return
 	}
 
-	if tag.RowsAffected() == 0 {
-		httpx.Error(w, http.StatusNotFound, "Project not found")
+	if !changedWork(w, result) {
 		return
 	}
 
@@ -221,7 +217,7 @@ func bindWorkInput(w http.ResponseWriter, r *http.Request, input *workInput) boo
 }
 
 func respondWithWork(w http.ResponseWriter, r *http.Request, status int, id int) {
-	work, err := queries.GetByID[models.Work](r.Context(), queries.Works, id)
+	work, err := queries.WorkByID(r.Context(), id)
 	if err != nil {
 		writeWorkError(w, err)
 		return
@@ -231,11 +227,28 @@ func respondWithWork(w http.ResponseWriter, r *http.Request, status int, id int)
 }
 
 func writeWorkError(w http.ResponseWriter, err error) {
-	if errors.Is(err, pgx.ErrNoRows) {
+	if errors.Is(err, sql.ErrNoRows) {
 		httpx.Error(w, http.StatusNotFound, "Project not found")
 		return
 	}
 
 	log.Printf("Failed to fetch project: %v", err)
 	httpx.Error(w, http.StatusInternalServerError, "Failed to fetch project")
+}
+
+// changedWork responde 404 quando nenhum projeto foi alterado (id inexistente)
+func changedWork(w http.ResponseWriter, result sql.Result) bool {
+	affected, err := result.RowsAffected()
+	if err != nil {
+		log.Printf("Failed to count changed projects: %v", err)
+		httpx.Error(w, http.StatusInternalServerError, "Internal server error")
+		return false
+	}
+
+	if affected == 0 {
+		httpx.Error(w, http.StatusNotFound, "Project not found")
+		return false
+	}
+
+	return true
 }

@@ -3,14 +3,15 @@ package queries
 
 import (
 	"context"
+	"encoding/json"
 	"strings"
 	"website-backend/config"
-
-	"github.com/jackc/pgx/v5"
+	"website-backend/images"
+	"website-backend/models"
 )
 
 // Posts e projetos têm a mesma estrutura, cada um com sua tabela de tags
-type Table struct {
+type table struct {
 	name       string
 	joinTable  string
 	foreignKey string
@@ -18,12 +19,12 @@ type Table struct {
 }
 
 var (
-	Posts = Table{"posts", "posts_tags", "post_id", ""}
-	Works = Table{"works", "works_tags", "work_id", ", e.cover"}
+	posts = table{"posts", "posts_tags", "post_id", ""}
+	works = table{"works", "works_tags", "work_id", ", e.cover"}
 )
 
-// Colunas na ordem dos campos de models.Post e models.Work, com as tags agregadas em JSON
-func (t Table) selectAll() string {
+// Colunas na ordem lida por scanEntry, com as tags agregadas em JSON
+func (t table) selectAll() string {
 	return `SELECT e.id, e.title, e.slug, COALESCE(e.content, ''), e.is_published, e.created_at, e.published_at` + t.extra + `,
 		COALESCE((
 			SELECT json_agg(json_build_object('id', tg.id, 'name', tg.name, 'slug', tg.slug) ORDER BY tg.id)
@@ -40,62 +41,147 @@ const published = " AND e.is_published AND e.published_at <= now()"
 
 // Filtro de tag. Se existir uma tag com exatamente esse slug, só ela vale (links de tag e buscas completas);
 // senão, valem as tags cujo slug contém o trecho digitado (ex: "web-comp" encontra web-components).
-func (t Table) taggedWith() string {
+func (t table) taggedWith() string {
 	return ` AND e.id IN (SELECT ` + t.foreignKey + ` FROM ` + t.joinTable + ` WHERE tag_id IN (
 		SELECT id FROM tags WHERE CASE WHEN EXISTS (SELECT 1 FROM tags WHERE slug = $1) THEN slug = $1 ELSE slug LIKE $2 END))`
 }
 
 var likeEscaper = strings.NewReplacer(`\`, `\\`, "%", `\%`, "_", `\_`)
 
-func ListPublished[T any](ctx context.Context, t Table, tag string) ([]T, error) {
-	sql := t.selectAll() + published
+func (t table) listPublished(tag string) (string, []any) {
+	query := t.selectAll() + published
 	var args []any
 
 	if tag = strings.ToLower(strings.TrimSpace(tag)); tag != "" {
-		sql += t.taggedWith()
+		query += t.taggedWith()
 		args = append(args, tag, "%"+likeEscaper.Replace(tag)+"%")
 	}
 
-	return All[T](ctx, sql+" ORDER BY e.published_at DESC", args...)
+	return query + " ORDER BY e.published_at DESC", args
 }
 
-func GetPublished[T any](ctx context.Context, t Table, slug string) (T, error) {
-	return One[T](ctx, t.selectAll()+published+" AND e.slug = $1", slug)
+func PublishedPosts(ctx context.Context, tag string) ([]models.Post, error) {
+	query, args := posts.listPublished(tag)
+	return all(ctx, scanPost, query, args...)
+}
+
+func PublishedWorks(ctx context.Context, tag string) ([]models.Work, error) {
+	query, args := works.listPublished(tag)
+	return all(ctx, scanWork, query, args...)
+}
+
+// PublishedPost devolve sql.ErrNoRows quando o post não existe ou não foi publicado
+func PublishedPost(ctx context.Context, slug string) (models.Post, error) {
+	return one(ctx, scanPost, posts.selectAll()+published+" AND e.slug = $1", slug)
+}
+
+// PublishedWork devolve sql.ErrNoRows quando o projeto não existe ou não foi publicado
+func PublishedWork(ctx context.Context, slug string) (models.Work, error) {
+	return one(ctx, scanWork, works.selectAll()+published+" AND e.slug = $1", slug)
 }
 
 // Para o admin: tudo, inclusive rascunhos e agendados
-func ListAll[T any](ctx context.Context, t Table) ([]T, error) {
-	return All[T](ctx, t.selectAll()+" ORDER BY e.created_at DESC")
+func AllWorks(ctx context.Context) ([]models.Work, error) {
+	return all(ctx, scanWork, works.selectAll()+" ORDER BY e.created_at DESC")
 }
 
-func GetByID[T any](ctx context.Context, t Table, id int) (T, error) {
-	return One[T](ctx, t.selectAll()+" AND e.id = $1", id)
+// WorkByID devolve sql.ErrNoRows quando o projeto não existe
+func WorkByID(ctx context.Context, id int) (models.Work, error) {
+	return one(ctx, scanWork, works.selectAll()+" AND e.id = $1", id)
 }
 
-// Tipos com AfterLoad (ex: models.Work) completam campos derivados depois da leitura
-type afterLoader interface{ AfterLoad() }
+func Tags(ctx context.Context) ([]models.Tag, error) {
+	return all(ctx, scanTag, "SELECT id, name, slug FROM tags ORDER BY id")
+}
 
-func All[T any](ctx context.Context, sql string, args ...any) ([]T, error) {
-	rows, _ := config.DB.Query(ctx, sql, args...)
-	items, err := pgx.CollectRows(rows, pgx.RowToStructByPos[T])
+// TagBySlug devolve sql.ErrNoRows quando a tag não existe
+func TagBySlug(ctx context.Context, slug string) (models.Tag, error) {
+	return one(ctx, scanTag, "SELECT id, name, slug FROM tags WHERE slug = $1", slug)
+}
 
-	for i := range items {
-		if l, ok := any(&items[i]).(afterLoader); ok {
-			l.AfterLoad()
+// ContentByKey devolve sql.ErrNoRows quando a chave não existe
+func ContentByKey(ctx context.Context, key string) (models.SiteContent, error) {
+	return one(ctx, func(row scanner) (c models.SiteContent, err error) {
+		err = row.Scan(&c.Key, &c.Value, &c.UpdatedAt)
+		return c, err
+	}, "SELECT key, value, updated_at FROM site_content WHERE key = $1", key)
+}
+
+// About devolve sql.ErrNoRows enquanto o texto não foi cadastrado
+func About(ctx context.Context) (models.About, error) {
+	return one(ctx, func(row scanner) (a models.About, err error) {
+		err = row.Scan(&a.Title, &a.Content, &a.UpdatedAt)
+		return a, err
+	}, "SELECT title, content, updated_at FROM about WHERE id = 1")
+}
+
+func ContactLinks(ctx context.Context) ([]models.ContactLink, error) {
+	return all(ctx, func(row scanner) (l models.ContactLink, err error) {
+		err = row.Scan(&l.ID, &l.Type, &l.Label, &l.URL, &l.Position)
+		return l, err
+	}, "SELECT id, type, label, url, position FROM contact_links ORDER BY position, id")
+}
+
+// scanner é o que *sql.Row e *sql.Rows têm em comum
+type scanner interface {
+	Scan(dest ...any) error
+}
+
+func scanTag(row scanner) (t models.Tag, err error) {
+	err = row.Scan(&t.ID, &t.Name, &t.Slug)
+	return t, err
+}
+
+func scanPost(row scanner) (p models.Post, err error) {
+	var tags []byte
+	if err = row.Scan(&p.ID, &p.Title, &p.Slug, &p.Content, &p.IsPublished, &p.CreatedAt, &p.PublishedAt, &tags); err != nil {
+		return p, err
+	}
+	err = json.Unmarshal(tags, &p.Tags)
+	return p, err
+}
+
+func scanWork(row scanner) (w models.Work, err error) {
+	var tags, cover []byte
+	if err = row.Scan(&w.ID, &w.Title, &w.Slug, &w.Content, &w.IsPublished, &w.CreatedAt, &w.PublishedAt, &cover, &tags); err != nil {
+		return w, err
+	}
+
+	if cover != nil {
+		w.CoverRef = &images.Ref{}
+		if err = json.Unmarshal(cover, w.CoverRef); err != nil {
+			return w, err
 		}
 	}
 
-	return items, err
-}
-
-// One devolve pgx.ErrNoRows quando nada é encontrado
-func One[T any](ctx context.Context, sql string, args ...any) (T, error) {
-	rows, _ := config.DB.Query(ctx, sql, args...)
-	item, err := pgx.CollectOneRow(rows, pgx.RowToStructByPos[T])
-
-	if l, ok := any(&item).(afterLoader); ok && err == nil {
-		l.AfterLoad()
+	if err = json.Unmarshal(tags, &w.Tags); err != nil {
+		return w, err
 	}
 
-	return item, err
+	w.AfterLoad()
+	return w, nil
+}
+
+// all devolve uma lista vazia (nunca nil) quando nada é encontrado, para a API responder []
+func all[T any](ctx context.Context, scan func(scanner) (T, error), query string, args ...any) ([]T, error) {
+	rows, err := config.DB.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	items := []T{}
+	for rows.Next() {
+		item, err := scan(rows)
+		if err != nil {
+			return nil, err
+		}
+		items = append(items, item)
+	}
+
+	return items, rows.Err()
+}
+
+func one[T any](ctx context.Context, scan func(scanner) (T, error), query string, args ...any) (T, error) {
+	return scan(config.DB.QueryRowContext(ctx, query, args...))
 }

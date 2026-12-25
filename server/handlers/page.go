@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"html"
 	"io"
@@ -11,10 +12,7 @@ import (
 	"regexp"
 	"strings"
 	"unicode/utf8"
-	"website-backend/models"
 	"website-backend/queries"
-
-	"github.com/jackc/pgx/v5"
 )
 
 const (
@@ -79,12 +77,12 @@ func resolvePage(ctx context.Context, path string, fallbackDescription string) p
 	}
 
 	if slug, ok := strings.CutPrefix(path, "/blog/"); ok && !strings.Contains(slug, "/") {
-		post, err := queries.GetPublished[models.Post](ctx, queries.Posts, slug)
+		post, err := queries.PublishedPost(ctx, slug)
 		return detailMeta(meta, err, post.Title, post.Content)
 	}
 
 	if slug, ok := strings.CutPrefix(path, "/work/"); ok && !strings.Contains(slug, "/") {
-		work, err := queries.GetPublished[models.Work](ctx, queries.Works, slug)
+		work, err := queries.PublishedWork(ctx, slug)
 		meta = detailMeta(meta, err, work.Title, work.Content)
 
 		if meta.status == http.StatusOK {
@@ -98,7 +96,7 @@ func resolvePage(ctx context.Context, path string, fallbackDescription string) p
 }
 
 func detailMeta(meta pageMeta, err error, title string, content string) pageMeta {
-	if errors.Is(err, pgx.ErrNoRows) {
+	if errors.Is(err, sql.ErrNoRows) {
 		return notFoundMeta(meta)
 	}
 

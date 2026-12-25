@@ -1,15 +1,15 @@
 package config
 
 import (
-	"context"
+	"database/sql"
 	"log"
 	"os"
 	"strings"
 
-	"github.com/jackc/pgx/v5/pgxpool"
+	_ "github.com/lib/pq"
 )
 
-var DB *pgxpool.Pool
+var DB *sql.DB
 
 func StartDB() {
 	settings := []struct{ key, env string }{
@@ -30,15 +30,13 @@ func StartDB() {
 		}
 	}
 
-	ctx := context.Background()
-
 	var err error
-	DB, err = pgxpool.New(ctx, strings.Join(parts, " "))
+	DB, err = sql.Open("postgres", strings.Join(parts, " "))
 	if err != nil {
 		log.Fatalf("Failed to configure database: %v", err)
 	}
 
-	if err := DB.Ping(ctx); err != nil {
+	if err := DB.Ping(); err != nil {
 		log.Fatalf("Failed to connect to database: %v", err)
 	}
 
