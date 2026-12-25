@@ -1,8 +1,6 @@
 package images
 
 import (
-	"database/sql/driver"
-	"encoding/json"
 	"fmt"
 	"strconv"
 	"strings"
@@ -65,10 +63,4 @@ func (r *Ref) LargestURL(baseURL string) string {
 	}
 
 	return baseURL + "/" + r.VariantKey(r.Widths[len(r.Widths)-1])
-}
-
-// Value stores the reference as JSON in the JSONB column
-func (r Ref) Value() (driver.Value, error) {
-	data, err := json.Marshal(r)
-	return string(data), err
 }

@@ -2,6 +2,7 @@ package admin
 
 import (
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"io"
 	"log"
@@ -168,7 +169,14 @@ func (a *App) uploadCover(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	a.execOnWork(w, r, id, "Failed to save the cover", "UPDATE works SET cover = $2 WHERE id = $1", ref)
+	// The cover column is JSONB; queries reads it back the same way
+	cover, err := json.Marshal(ref)
+	if err != nil {
+		httpx.Error(w, http.StatusInternalServerError, "Failed to save the cover")
+		return
+	}
+
+	a.execOnWork(w, r, id, "Failed to save the cover", "UPDATE works SET cover = $2 WHERE id = $1", string(cover))
 }
 
 // Only unlinks the cover: the files stay in storage (the URLs are immutable and may be cached)
