@@ -12,7 +12,7 @@ import (
 // Site holds what the public handlers use: the database and the configured addresses
 type Site struct {
 	DB        *sql.DB
-	SiteURL   string // used in og:url and the canonical link; empty leaves them out
+	URL       string // public address of the site, used in og:url and the canonical link; empty leaves them out
 	ImagesURL string // public domain of the images; empty leaves covers out
 }
 

@@ -56,7 +56,7 @@ func (s *Site) ServePage(indexFile string) http.HandlerFunc {
 		}
 
 		meta := s.resolvePage(r.Context(), r.URL.Path, defaultDescription(index))
-		page := injectMeta(string(index), meta, absoluteURL(s.SiteURL, r.URL.Path))
+		page := injectMeta(string(index), meta, absoluteURL(s.URL, r.URL.Path))
 
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.WriteHeader(meta.status)
@@ -196,7 +196,7 @@ func excerpt(content string) string {
 	return strings.TrimRight(cut, " .,;:") + "…"
 }
 
-// Without SITE_URL, og:url and canonical are left out
+// Without APP_URL, og:url and canonical are left out
 func absoluteURL(siteURL string, path string) string {
 	siteURL = strings.TrimRight(siteURL, "/")
 	if siteURL == "" {

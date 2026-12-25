@@ -33,7 +33,7 @@ func main() {
 
 	site := &handlers.Site{
 		DB:        db,
-		SiteURL:   os.Getenv("SITE_URL"),
+		URL:       os.Getenv("APP_URL"),
 		ImagesURL: os.Getenv("IMAGES_URL"),
 	}
 
