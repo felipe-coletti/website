@@ -88,8 +88,8 @@ class Router extends HTMLElement {
         document.title = pageTitle(route.title)
         window.scrollTo(0, 0)
 
-        // Na navegação, leva o foco para a nova página (leitores de tela anunciam a troca);
-        // no primeiro carregamento o navegador já faz isso
+        // On navigation, moves focus to the new page (screen readers announce the change);
+        // on the first load the browser already does it
         if (this._hasRendered) {
             page.tabIndex = -1
             page.focus({ preventScroll: true })

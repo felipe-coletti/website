@@ -23,7 +23,7 @@ type workInput struct {
 	PublishedAt *time.Time `json:"publishedAt"`
 }
 
-// Publicado sem data vira "publicado agora"; uma data futura agenda a publicação
+// Published without a date means "published now"; a future date schedules the publication
 func (input *workInput) normalize(now time.Time) error {
 	input.Title = strings.TrimSpace(input.Title)
 
@@ -38,7 +38,7 @@ func (input *workInput) normalize(now time.Time) error {
 	return nil
 }
 
-// Diferente da API pública, lista tudo: rascunhos e agendados também
+// Unlike the public API, lists everything, drafts and scheduled works included
 func (a *App) listWorks(w http.ResponseWriter, r *http.Request) {
 	works, err := queries.AllWorks(r.Context(), a.db)
 	if err != nil {
@@ -66,7 +66,7 @@ func (a *App) createWork(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// O slug fica de fora: o banco gera o ID de 6 caracteres
+	// The slug is left out: the database generates the 6-character ID
 	var id int
 	err := a.db.QueryRowContext(r.Context(),
 		"INSERT INTO works (title, content, is_published, published_at) VALUES ($1, $2, $3, $4) RETURNING id",
@@ -118,7 +118,7 @@ func (a *App) deleteWork(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// Recebe a imagem (campo "file"), gera as variantes, envia ao R2 e salva a referência no projeto
+// Receives the image (field "file"), generates the variants, sends them to R2 and saves the reference on the work
 func (a *App) uploadCover(w http.ResponseWriter, r *http.Request) {
 	if a.storage == nil {
 		httpx.Error(w, http.StatusServiceUnavailable, "Image storage is not configured (R2_* variables)")
@@ -171,14 +171,14 @@ func (a *App) uploadCover(w http.ResponseWriter, r *http.Request) {
 	a.execOnWork(w, r, id, "Failed to save the cover", "UPDATE works SET cover = $2 WHERE id = $1", ref)
 }
 
-// Só desvincula a capa: os arquivos ficam no storage (as URLs são imutáveis e podem estar em cache)
+// Only unlinks the cover: the files stay in storage (the URLs are immutable and may be cached)
 func (a *App) removeCover(w http.ResponseWriter, r *http.Request) {
 	if id, ok := workID(w, r); ok {
 		a.execOnWork(w, r, id, "Failed to remove the cover", "UPDATE works SET cover = NULL WHERE id = $1")
 	}
 }
 
-// Executa um UPDATE no projeto ($1 = id) e responde com o projeto atualizado
+// Runs an UPDATE on the work ($1 = id) and responds with the updated work
 func (a *App) execOnWork(w http.ResponseWriter, r *http.Request, id int, message string, query string, args ...any) {
 	result, err := a.db.ExecContext(r.Context(), query, append([]any{id}, args...)...)
 	if err != nil {
@@ -239,7 +239,7 @@ func writeWorkError(w http.ResponseWriter, err error) {
 	httpx.Error(w, http.StatusInternalServerError, "Failed to fetch work")
 }
 
-// changedWork responde 404 quando nenhum projeto foi alterado (id inexistente)
+// changedWork responds 404 when no work was changed (unknown id)
 func changedWork(w http.ResponseWriter, result sql.Result) bool {
 	affected, err := result.RowsAffected()
 	if err != nil {

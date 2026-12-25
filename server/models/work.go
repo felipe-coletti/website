@@ -18,7 +18,7 @@ type Work struct {
 	Cover       *images.Image `json:"cover"`
 }
 
-// ResolveCover monta as URLs da capa a partir da referência salva no banco
+// ResolveCover builds the cover URLs from the reference stored in the database
 func (w *Work) ResolveCover(imagesURL string) {
 	w.Cover = w.CoverRef.Image(imagesURL)
 }

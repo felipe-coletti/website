@@ -9,11 +9,11 @@ import (
 	"website-backend/queries"
 )
 
-// Site reúne o que os handlers públicos usam: o banco e os endereços configurados
+// Site holds what the public handlers use: the database and the configured addresses
 type Site struct {
 	DB        *sql.DB
-	SiteURL   string // usado em og:url e no link canônico; vazio os omite
-	ImagesURL string // domínio público das imagens; vazio omite as capas
+	SiteURL   string // used in og:url and the canonical link; empty leaves them out
+	ImagesURL string // public domain of the images; empty leaves covers out
 }
 
 func writeList[T any](w http.ResponseWriter, list []T, err error, message string) {

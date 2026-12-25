@@ -17,7 +17,7 @@ type Database struct {
 	SSLMode  string
 }
 
-// DatabaseFromEnv lê as variáveis DB_*; só os programas (cmd e main) chamam
+// DatabaseFromEnv reads the DB_* variables; only the programs (cmd and main) call it
 func DatabaseFromEnv() Database {
 	return Database{
 		Host:     os.Getenv("DB_HOST"),
@@ -29,7 +29,7 @@ func DatabaseFromEnv() Database {
 	}
 }
 
-// OpenDB abre o pool de conexões e confirma que o banco responde
+// OpenDB opens the connection pool and checks that the database responds
 func OpenDB(d Database) (*sql.DB, error) {
 	settings := []struct{ key, value string }{
 		{"host", d.Host},
@@ -40,8 +40,8 @@ func OpenDB(d Database) (*sql.DB, error) {
 		{"sslmode", d.SSLMode},
 	}
 
-	// Só entram os valores preenchidos: um valor vazio ("password= dbname=...")
-	// faria o parser ler o próximo par como valor
+	// Only filled values go in: an empty value ("password= dbname=...")
+	// would make the parser read the next pair as the value
 	var parts []string
 	for _, s := range settings {
 		if s.value != "" {

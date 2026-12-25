@@ -5,7 +5,7 @@ import (
 	"time"
 )
 
-// Relógio fixo que o teste avança à mão
+// Fixed clock that the test moves forward by hand
 type fakeClock struct{ now time.Time }
 
 func (c *fakeClock) Now() time.Time { return c.now }

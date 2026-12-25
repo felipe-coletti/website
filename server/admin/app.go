@@ -24,10 +24,10 @@ type App struct {
 type Config struct {
 	DB           *sql.DB
 	PasswordHash string           // gerado por HashPassword
-	Storage      *storage.Storage // nil sem R2: o admin funciona, só o upload de imagens fica indisponível
-	ImagesURL    string           // domínio público das imagens, para montar as URLs das capas
-	Port         string           // o mesmo em que o servidor escuta, conferido no Host
-	Now          func() time.Time // relógio das sessões e das publicações sem data
+	Storage      *storage.Storage // nil without R2: the admin works, only image uploads are unavailable
+	ImagesURL    string           // public domain of the images, to build cover URLs
+	Port         string           // the one the server listens on, checked against Host
+	Now          func() time.Time // clock for sessions and for publishing without a date
 }
 
 func New(c Config) (*App, error) {
@@ -75,9 +75,9 @@ func (a *App) Handler(adminDir string) http.Handler {
 	return httpx.Logger(a.localOnly(mux))
 }
 
-// Aceita só requisições endereçadas ao próprio admin local. O Host bloqueia DNS rebinding
-// (um site externo apontando o próprio domínio para 127.0.0.1); o Origin bloqueia formulários
-// e scripts de outros sites nas rotas que alteram dados.
+// Accepts only requests addressed to the local admin itself. Host blocks DNS rebinding
+// (an external site pointing its own domain at 127.0.0.1); Origin blocks forms and scripts
+// from other sites on the routes that change data.
 func (a *App) localOnly(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		host, port, err := net.SplitHostPort(r.Host)

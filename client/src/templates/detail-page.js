@@ -66,7 +66,7 @@ sheet.replaceSync(`
 `)
 
 export class DetailPage extends HTMLElement {
-    // Listagem para onde as tags levam (ex: '/blog' → /blog?tag=slug)
+    // Listing the tags link to (e.g. '/blog' → /blog?tag=slug)
     static listPath = ''
 
     constructor() {

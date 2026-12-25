@@ -44,8 +44,8 @@ type pageMeta struct {
 	image       string
 }
 
-// ServePage devolve o index.html com status e metadados (title, description, Open Graph)
-// da rota, para buscadores e prévias de links, que não executam o JavaScript do client.
+// ServePage returns index.html with the route's status and metadata (title, description, Open Graph),
+// for search engines and link previews, which don't run the client's JavaScript.
 func (s *Site) ServePage(indexFile string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		index, err := os.ReadFile(indexFile)
@@ -100,7 +100,7 @@ func detailMeta(meta pageMeta, err error, title string, content string) pageMeta
 		return notFoundMeta(meta)
 	}
 
-	// Falha no banco: entrega a página com os metadados padrão e deixa o client tentar
+	// Database failure: serve the page with the default metadata and let the client try
 	if err != nil {
 		log.Printf("Failed to load page metadata: %v", err)
 		return meta
@@ -146,7 +146,7 @@ func injectMeta(index string, meta pageMeta, url string) string {
 		`<meta property="og:description" content="` + escapedDescription + `">`,
 	}
 
-	// Com imagem, as prévias de links mostram a capa em destaque
+	// With an image, link previews show the cover prominently
 	if meta.image != "" {
 		tags = append(tags,
 			`<meta property="og:image" content="`+html.EscapeString(meta.image)+`">`,
@@ -177,7 +177,7 @@ func defaultDescription(index []byte) string {
 	return html.UnescapeString(strings.TrimSuffix(content, `">`))
 }
 
-// Primeiros caracteres do conteúdo em texto puro, cortados no fim de uma palavra
+// First characters of the content as plain text, cut at the end of a word
 func excerpt(content string) string {
 	text := html.UnescapeString(htmlTag.ReplaceAllString(content, " "))
 	text = strings.TrimSpace(whitespace.ReplaceAllString(text, " "))
@@ -196,7 +196,7 @@ func excerpt(content string) string {
 	return strings.TrimRight(cut, " .,;:") + "…"
 }
 
-// Sem SITE_URL configurada, og:url e canonical são omitidos
+// Without SITE_URL, og:url and canonical are left out
 func absoluteURL(siteURL string, path string) string {
 	siteURL = strings.TrimRight(siteURL, "/")
 	if siteURL == "" {

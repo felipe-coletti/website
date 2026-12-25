@@ -14,7 +14,7 @@ const (
 	sessionTTL    = 8 * time.Hour
 )
 
-// Sessões em memória: o admin roda num único processo local, e reiniciá-lo só pede login de novo
+// In-memory sessions: the admin runs as a single local process, and restarting it only asks for the password again
 type sessions struct {
 	mu     sync.Mutex
 	expiry map[string]time.Time
@@ -111,8 +111,8 @@ func (a *App) requireSession(next http.HandlerFunc) http.HandlerFunc {
 	}
 }
 
-// HttpOnly: o JavaScript não lê o cookie. SameSite=Strict: outros sites não conseguem enviá-lo.
-// Sem Secure, porque o admin roda em http://127.0.0.1.
+// HttpOnly: JavaScript can't read the cookie. SameSite=Strict: other sites can't send it.
+// No Secure, because the admin runs on http://127.0.0.1.
 func setSessionCookie(w http.ResponseWriter, value string, maxAge int) {
 	http.SetCookie(w, &http.Cookie{
 		Name:     sessionCookie,

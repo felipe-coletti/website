@@ -5,7 +5,7 @@ import (
 	"website-backend/handlers"
 )
 
-// Padrões "GET ..." também respondem a HEAD
+// "GET ..." patterns also answer HEAD
 func SetupRoutes(mux *http.ServeMux, site *handlers.Site) {
 	mux.HandleFunc("GET /api/tags", site.GetTags)
 	mux.HandleFunc("GET /api/tags/{slug}", site.GetTagBySlug)

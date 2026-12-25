@@ -11,8 +11,8 @@ import (
 	"strings"
 )
 
-// Hash de senha com PBKDF2-SHA256 da biblioteca padrão, no formato
-// pbkdf2-sha256:<iterações>:<salt>:<hash> (base64). 600 mil iterações, como recomenda a OWASP.
+// Password hash with PBKDF2-SHA256 from the standard library, in the format
+// pbkdf2-sha256:<iterations>:<salt>:<hash> (base64). 600,000 iterations, as OWASP recommends.
 const (
 	hashPrefix = "pbkdf2-sha256"
 	iterations = 600_000

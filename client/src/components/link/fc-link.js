@@ -69,7 +69,7 @@ class Link extends HTMLElement {
     _update() {
         this._anchor.setAttribute('href', this.to)
 
-        // mailto: e afins não abrem página, então não ganham nova aba
+        // mailto: and the like don't open a page, so they don't get a new tab
         if (isInternal(this.to) || !/^https?:/i.test(this.to)) {
             this._anchor.removeAttribute('target')
             this._anchor.removeAttribute('rel')

@@ -1,4 +1,4 @@
-// Pacote queries reúne as consultas usadas pelo site e pelo admin.
+// Package queries holds the queries used by the site and the admin.
 package queries
 
 import (
@@ -10,12 +10,12 @@ import (
 	"website-backend/models"
 )
 
-// Posts e projetos têm a mesma estrutura, cada um com sua tabela de tags
+// Posts and works share the same structure, each with its own tags table
 type table struct {
 	name       string
 	joinTable  string
 	foreignKey string
-	extra      string // colunas próprias da tabela, entre published_at e as tags
+	extra      string // the table's own columns, between published_at and the tags
 }
 
 var (
@@ -23,7 +23,7 @@ var (
 	works = table{"works", "works_tags", "work_id", ", e.cover"}
 )
 
-// Colunas na ordem lida por scanEntry, com as tags agregadas em JSON
+// Columns in the order scanPost and scanWork read them, with the tags aggregated as JSON
 func (t table) selectAll() string {
 	return `SELECT e.id, e.title, e.slug, COALESCE(e.content, ''), e.is_published, e.created_at, e.published_at` + t.extra + `,
 		COALESCE((
@@ -35,12 +35,12 @@ func (t table) selectAll() string {
 		WHERE true`
 }
 
-// Só o que já foi publicado: marcado como publicado e com a data de publicação já alcançada.
-// Rascunhos e publicações agendadas para o futuro ficam de fora.
+// Only what is already published: marked as published and past its publication date.
+// Drafts and publications scheduled for the future are left out.
 const published = " AND e.is_published AND e.published_at <= now()"
 
-// Filtro de tag. Se existir uma tag com exatamente esse slug, só ela vale (links de tag e buscas completas);
-// senão, valem as tags cujo slug contém o trecho digitado (ex: "web-comp" encontra web-components).
+// Tag filter. If a tag with exactly this slug exists, only it counts (tag links and complete searches);
+// otherwise, tags whose slug contains the typed text count (e.g. "web-comp" finds web-components).
 func (t table) taggedWith() string {
 	return ` AND e.id IN (SELECT ` + t.foreignKey + ` FROM ` + t.joinTable + ` WHERE tag_id IN (
 		SELECT id FROM tags WHERE CASE WHEN EXISTS (SELECT 1 FROM tags WHERE slug = $1) THEN slug = $1 ELSE slug LIKE $2 END))`
@@ -70,22 +70,22 @@ func PublishedWorks(ctx context.Context, db *sql.DB, tag string) ([]models.Work,
 	return all(ctx, db, scanWork, query, args...)
 }
 
-// PublishedPost devolve sql.ErrNoRows quando o post não existe ou não foi publicado
+// PublishedPost returns sql.ErrNoRows when the post doesn't exist or isn't published
 func PublishedPost(ctx context.Context, db *sql.DB, slug string) (models.Post, error) {
 	return one(ctx, db, scanPost, posts.selectAll()+published+" AND e.slug = $1", slug)
 }
 
-// PublishedWork devolve sql.ErrNoRows quando o projeto não existe ou não foi publicado
+// PublishedWork returns sql.ErrNoRows when the work doesn't exist or isn't published
 func PublishedWork(ctx context.Context, db *sql.DB, slug string) (models.Work, error) {
 	return one(ctx, db, scanWork, works.selectAll()+published+" AND e.slug = $1", slug)
 }
 
-// Para o admin: tudo, inclusive rascunhos e agendados
+// For the admin: everything, drafts and scheduled works included
 func AllWorks(ctx context.Context, db *sql.DB) ([]models.Work, error) {
 	return all(ctx, db, scanWork, works.selectAll()+" ORDER BY e.created_at DESC")
 }
 
-// WorkByID devolve sql.ErrNoRows quando o projeto não existe
+// WorkByID returns sql.ErrNoRows when the work doesn't exist
 func WorkByID(ctx context.Context, db *sql.DB, id int) (models.Work, error) {
 	return one(ctx, db, scanWork, works.selectAll()+" AND e.id = $1", id)
 }
@@ -94,12 +94,12 @@ func Tags(ctx context.Context, db *sql.DB) ([]models.Tag, error) {
 	return all(ctx, db, scanTag, "SELECT id, name, slug FROM tags ORDER BY id")
 }
 
-// TagBySlug devolve sql.ErrNoRows quando a tag não existe
+// TagBySlug returns sql.ErrNoRows when the tag doesn't exist
 func TagBySlug(ctx context.Context, db *sql.DB, slug string) (models.Tag, error) {
 	return one(ctx, db, scanTag, "SELECT id, name, slug FROM tags WHERE slug = $1", slug)
 }
 
-// ContentByKey devolve sql.ErrNoRows quando a chave não existe
+// ContentByKey returns sql.ErrNoRows when the key doesn't exist
 func ContentByKey(ctx context.Context, db *sql.DB, key string) (models.SiteContent, error) {
 	return one(ctx, db, func(row scanner) (c models.SiteContent, err error) {
 		err = row.Scan(&c.Key, &c.Value, &c.UpdatedAt)
@@ -107,7 +107,7 @@ func ContentByKey(ctx context.Context, db *sql.DB, key string) (models.SiteConte
 	}, "SELECT key, value, updated_at FROM site_content WHERE key = $1", key)
 }
 
-// About devolve sql.ErrNoRows enquanto o texto não foi cadastrado
+// About returns sql.ErrNoRows until the text is created
 func About(ctx context.Context, db *sql.DB) (models.About, error) {
 	return one(ctx, db, func(row scanner) (a models.About, err error) {
 		err = row.Scan(&a.Title, &a.Content, &a.UpdatedAt)
@@ -122,7 +122,7 @@ func ContactLinks(ctx context.Context, db *sql.DB) ([]models.ContactLink, error)
 	}, "SELECT id, type, label, url, position FROM contact_links ORDER BY position, id")
 }
 
-// scanner é o que *sql.Row e *sql.Rows têm em comum
+// scanner is what *sql.Row and *sql.Rows have in common
 type scanner interface {
 	Scan(dest ...any) error
 }
@@ -158,7 +158,7 @@ func scanWork(row scanner) (w models.Work, err error) {
 	return w, err
 }
 
-// all devolve uma lista vazia (nunca nil) quando nada é encontrado, para a API responder []
+// all returns an empty list (never nil) when nothing is found, so the API responds []
 func all[T any](ctx context.Context, db *sql.DB, scan func(scanner) (T, error), query string, args ...any) ([]T, error) {
 	rows, err := db.QueryContext(ctx, query, args...)
 	if err != nil {

@@ -1,5 +1,5 @@
-// Pacote storage envia arquivos ao Cloudflare R2 pela API compatível com S3, assinando as
-// requisições com AWS Signature Version 4 (só o PUT de objetos, que é tudo o que o admin usa).
+// Package storage sends files to Cloudflare R2 through its S3-compatible API, signing the
+// requests with AWS Signature Version 4 (only object PUT, which is all the admin uses).
 package storage
 
 import (
@@ -18,10 +18,10 @@ import (
 	"time"
 )
 
-// Os nomes dos arquivos vêm do hash do conteúdo e nunca mudam, então podem ficar em cache para sempre
+// File names come from a hash of the content and never change, so they can be cached forever
 const cacheControl = "public, max-age=31536000, immutable"
 
-// O R2 aceita "auto" como região
+// R2 accepts "auto" as the region
 const region = "auto"
 
 var ErrNotConfigured = errors.New("storage is not configured (R2_* variables)")
@@ -35,8 +35,8 @@ type Storage struct {
 	now       func() time.Time
 }
 
-// Config vem das variáveis R2_*. Endpoint é opcional e serve para apontar para outro serviço
-// compatível com S3; o padrão é o endpoint da conta no R2.
+// Config comes from the R2_* variables. Endpoint is optional and points to another S3-compatible
+// service; the default is the account's R2 endpoint.
 type Config struct {
 	AccountID       string
 	AccessKeyID     string
@@ -45,7 +45,7 @@ type Config struct {
 	Endpoint        string
 }
 
-// New valida a configuração; now é o relógio usado na data das assinaturas
+// New validates the configuration; now is the clock used for the signature dates
 func New(c Config, now func() time.Time) (*Storage, error) {
 	endpoint := c.Endpoint
 	if endpoint == "" && c.AccountID != "" {
@@ -71,7 +71,7 @@ func New(c Config, now func() time.Time) (*Storage, error) {
 	}, nil
 }
 
-// Put envia o objeto (endereçamento por caminho: <endpoint>/<bucket>/<key>)
+// Put sends the object (path-style addressing: <endpoint>/<bucket>/<key>)
 func (s *Storage) Put(ctx context.Context, key string, data []byte, contentType string) error {
 	target := *s.endpoint
 	target.Path = "/" + s.bucket + "/" + key
@@ -102,9 +102,9 @@ func (s *Storage) Put(ctx context.Context, key string, data []byte, contentType 
 	return nil
 }
 
-// sign adiciona X-Amz-Date, X-Amz-Content-Sha256 e Authorization, assinando todos os
-// cabeçalhos já definidos mais o Host.
-// Referência: https://docs.aws.amazon.com/AmazonS3/latest/API/sig-v4-header-based-auth.html
+// sign adds X-Amz-Date, X-Amz-Content-Sha256 and Authorization, signing every header
+// already set plus Host.
+// Reference: https://docs.aws.amazon.com/AmazonS3/latest/API/sig-v4-header-based-auth.html
 func (s *Storage) sign(req *http.Request, payloadHash string, now time.Time) {
 	now = now.UTC()
 	amzDate := now.Format("20060102T150405Z")
@@ -133,7 +133,7 @@ func (s *Storage) sign(req *http.Request, payloadHash string, now time.Time) {
 	canonicalRequest := strings.Join([]string{
 		req.Method,
 		escapePath(req.URL.Path),
-		req.URL.RawQuery, // sem parâmetros no PUT
+		req.URL.RawQuery, // no parameters on PUT
 		canonicalHeaders.String(),
 		signedHeaders,
 		payloadHash,
@@ -159,7 +159,7 @@ func hmacSHA256(key []byte, data string) []byte {
 	return mac.Sum(nil)
 }
 
-// Codifica cada segmento do caminho como o S3 espera (RFC 3986: só A-Z a-z 0-9 - _ . ~ ficam como estão)
+// Encodes each path segment the way S3 expects (RFC 3986: only A-Z a-z 0-9 - _ . ~ stay as they are)
 func escapePath(path string) string {
 	var b strings.Builder
 

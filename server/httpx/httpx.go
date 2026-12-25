@@ -1,5 +1,5 @@
-// Pacote httpx reúne o pouco que o servidor precisa além de net/http:
-// respostas JSON, log de requisições, recuperação de panics e CORS.
+// Package httpx holds the little the server needs beyond net/http:
+// JSON responses, request logging, panic recovery and CORS.
 package httpx
 
 import (
@@ -48,7 +48,7 @@ func (r *statusRecorder) Write(body []byte) (int, error) {
 	return r.ResponseWriter.Write(body)
 }
 
-// Logger registra cada requisição e responde 500 se um handler entrar em panic
+// Logger logs each request and responds 500 if a handler panics
 func Logger(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
@@ -72,9 +72,9 @@ func Logger(next http.Handler) http.Handler {
 	})
 }
 
-// CORS libera a origem do client quando ele é servido de outro endereço (desenvolvimento).
-// Requisições da própria origem passam direto: o navegador envia Origin até em scripts de módulo
-// do mesmo site. Outras origens não recebem cabeçalhos CORS, então o navegador bloqueia a leitura.
+// CORS allows the client's origin when it is served from another address (development).
+// Same-origin requests pass through: browsers send Origin even on module scripts from the
+// same site. Other origins get no CORS headers, so the browser blocks reading the response.
 func CORS(allowedOrigin string, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		origin := r.Header.Get("Origin")
@@ -115,13 +115,13 @@ func CORS(allowedOrigin string, next http.Handler) http.Handler {
 	})
 }
 
-// Compara só o host: atrás de um proxy com HTTPS, o servidor recebe http, mas o Origin é https
+// Compares only the host: behind an HTTPS proxy the server receives http, but Origin is https
 func sameOrigin(origin, host string) bool {
 	_, originHost, ok := strings.Cut(origin, "://")
 	return ok && strings.EqualFold(originHost, host)
 }
 
-// FileServer serve os arquivos de dir sem listar o conteúdo dos diretórios
+// FileServer serves the files in dir without listing directory contents
 func FileServer(dir string) http.Handler {
 	return http.FileServerFS(noListing{os.DirFS(dir)})
 }
@@ -142,7 +142,7 @@ func (n noListing) Open(name string) (fs.File, error) {
 	return file, nil
 }
 
-// DecodeJSON lê o corpo JSON da requisição (até 1 MB)
+// DecodeJSON reads the request's JSON body (up to 1 MB)
 func DecodeJSON(w http.ResponseWriter, r *http.Request, value any) error {
 	return json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(value)
 }

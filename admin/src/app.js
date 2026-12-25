@@ -10,7 +10,7 @@ const routes = [
     { pattern: /^#\/works$/, render: () => renderWorks() }
 ]
 
-// Template que escapa os valores interpolados; trechos gerados por html`` (e listas deles) entram sem escapar
+// Template that escapes interpolated values; fragments built by html`` (and lists of them) go in unescaped
 class SafeHtml {
     constructor(value) { this.value = value }
     toString() { return this.value }
@@ -45,7 +45,7 @@ function formatDate(iso) {
     return iso ? new Date(iso).toLocaleString() : ''
 }
 
-// <input type="datetime-local"> trabalha com horário local, sem fuso: "2026-11-07T14:30"
+// <input type="datetime-local"> works in local time, without a time zone: "2026-11-07T14:30"
 function toLocalInput(iso) {
     if (!iso) return ''
     const date = new Date(iso)

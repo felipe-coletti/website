@@ -66,11 +66,11 @@ class HomePage extends HTMLElement {
 
             if (!content?.value) return
 
-            // Texto editado pelo autor (futuro painel admin), tratado como HTML confiável
+            // Text written by the author (future admin panel), treated as trusted HTML
             this._intro.innerHTML = content.value
             this._intro.hidden = false
         } catch (error) {
-            // Sem o texto, a home continua só com o título
+            // Without the text, the home page keeps only the title
             console.error(error)
         }
     }
@@ -85,7 +85,7 @@ class HomePage extends HTMLElement {
             this._postList.posts = latest
             this._latest.hidden = false
         } catch (error) {
-            // A seção é opcional: se a API falhar, a home continua funcionando sem ela
+            // The section is optional: if the API fails, the home page keeps working without it
             console.error(error)
         }
     }

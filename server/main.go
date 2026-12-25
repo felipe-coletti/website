@@ -82,8 +82,8 @@ func serveClient(mux *http.ServeMux, site *handlers.Site, clientDir string) {
 
 	servePage := site.ServePage(filepath.Join(clientDir, "index.html"))
 
-	// Tudo que nenhuma outra rota atendeu: JSON 404 em /api e, nas demais rotas,
-	// o index.html com os metadados da página (ou 404)
+	// Everything no other route handled: a JSON 404 under /api and, on other routes,
+	// index.html with the page's metadata (or a 404)
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/api" || strings.HasPrefix(r.URL.Path, "/api/") {
 			httpx.Error(w, http.StatusNotFound, "Route not found")

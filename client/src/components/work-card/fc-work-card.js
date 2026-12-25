@@ -58,7 +58,7 @@ sheet.replaceSync(`
         opacity: 1;
     }
 
-    /* Sem imagem de capa: o título fica sempre visível */
+    /* Without a cover image, the title is always visible */
     :host(:not([src])) .overlay {
         --color-heading: var(--color-text-primary);
         background-color: transparent;
@@ -111,7 +111,7 @@ class WorkCard extends HTMLElement {
         else this.removeAttribute('src')
     }
 
-    // Larguras disponíveis da capa (ex: "a-480.jpg 480w, a-960.jpg 960w"); o navegador escolhe a menor que serve
+    // Available cover widths (e.g. "a-480.jpg 480w, a-960.jpg 960w"); the browser picks the smallest one that fits
     get srcset() { return this.getAttribute('srcset') || '' }
     set srcset(val) {
         if (val) this.setAttribute('srcset', val)
