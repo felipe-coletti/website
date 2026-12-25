@@ -1,4 +1,4 @@
-import '../components/postList/fc-post-list.js'
+import '../components/post-list/fc-post-list.js'
 import { baseStyles, pageStyles } from '../styles/base.js'
 import { api } from '../scripts/api.js'
 

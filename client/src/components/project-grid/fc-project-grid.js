@@ -1,4 +1,4 @@
-import '../projectCard/fc-project-card.js'
+import '../project-card/fc-project-card.js'
 
 const sheet = new CSSStyleSheet()
 

@@ -1,4 +1,4 @@
-import '../components/projectGrid/fc-project-grid.js'
+import '../components/project-grid/fc-project-grid.js'
 import { ListPage } from '../templates/list-page.js'
 import { api } from '../scripts/api.js'
 

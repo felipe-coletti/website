@@ -1,5 +1,5 @@
 import '../logo/fc-logo.js'
-import '../themeToggle/fc-theme-toggle.js'
+import '../theme-toggle/fc-theme-toggle.js'
 import { handleLinkClick, ROUTE_RENDERED_EVENT } from '../../scripts/navigation.js'
 
 const TABS = [

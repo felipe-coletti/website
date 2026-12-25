@@ -1,4 +1,4 @@
-import '../postCard/fc-post-card.js'
+import '../post-card/fc-post-card.js'
 import { formatPostMeta } from '../../scripts/format.js'
 
 const sheet = new CSSStyleSheet()

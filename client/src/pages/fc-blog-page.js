@@ -1,4 +1,4 @@
-import '../components/postList/fc-post-list.js'
+import '../components/post-list/fc-post-list.js'
 import { ListPage } from '../templates/list-page.js'
 import { api } from '../scripts/api.js'
 
