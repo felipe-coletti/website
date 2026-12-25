@@ -6,14 +6,14 @@ import (
 )
 
 // Padrões "GET ..." também respondem a HEAD
-func SetupRoutes(mux *http.ServeMux) {
-	mux.HandleFunc("GET /api/tags", handlers.GetTags)
-	mux.HandleFunc("GET /api/tags/{slug}", handlers.GetTagBySlug)
-	mux.HandleFunc("GET /api/posts", handlers.GetPosts)
-	mux.HandleFunc("GET /api/posts/{slug}", handlers.GetPostBySlug)
-	mux.HandleFunc("GET /api/works", handlers.GetWorks)
-	mux.HandleFunc("GET /api/works/{slug}", handlers.GetWorkBySlug)
-	mux.HandleFunc("GET /api/content/{key}", handlers.GetContentByKey)
-	mux.HandleFunc("GET /api/about", handlers.GetAbout)
-	mux.HandleFunc("GET /api/contacts", handlers.GetContactLinks)
+func SetupRoutes(mux *http.ServeMux, site *handlers.Site) {
+	mux.HandleFunc("GET /api/tags", site.GetTags)
+	mux.HandleFunc("GET /api/tags/{slug}", site.GetTagBySlug)
+	mux.HandleFunc("GET /api/posts", site.GetPosts)
+	mux.HandleFunc("GET /api/posts/{slug}", site.GetPostBySlug)
+	mux.HandleFunc("GET /api/works", site.GetWorks)
+	mux.HandleFunc("GET /api/works/{slug}", site.GetWorkBySlug)
+	mux.HandleFunc("GET /api/content/{key}", site.GetContentByKey)
+	mux.HandleFunc("GET /api/about", site.GetAbout)
+	mux.HandleFunc("GET /api/contacts", site.GetContactLinks)
 }

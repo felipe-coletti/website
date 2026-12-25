@@ -3,9 +3,9 @@ package queries
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"strings"
-	"website-backend/config"
 	"website-backend/images"
 	"website-backend/models"
 )
@@ -60,63 +60,63 @@ func (t table) listPublished(tag string) (string, []any) {
 	return query + " ORDER BY e.published_at DESC", args
 }
 
-func PublishedPosts(ctx context.Context, tag string) ([]models.Post, error) {
+func PublishedPosts(ctx context.Context, db *sql.DB, tag string) ([]models.Post, error) {
 	query, args := posts.listPublished(tag)
-	return all(ctx, scanPost, query, args...)
+	return all(ctx, db, scanPost, query, args...)
 }
 
-func PublishedWorks(ctx context.Context, tag string) ([]models.Work, error) {
+func PublishedWorks(ctx context.Context, db *sql.DB, tag string) ([]models.Work, error) {
 	query, args := works.listPublished(tag)
-	return all(ctx, scanWork, query, args...)
+	return all(ctx, db, scanWork, query, args...)
 }
 
 // PublishedPost devolve sql.ErrNoRows quando o post não existe ou não foi publicado
-func PublishedPost(ctx context.Context, slug string) (models.Post, error) {
-	return one(ctx, scanPost, posts.selectAll()+published+" AND e.slug = $1", slug)
+func PublishedPost(ctx context.Context, db *sql.DB, slug string) (models.Post, error) {
+	return one(ctx, db, scanPost, posts.selectAll()+published+" AND e.slug = $1", slug)
 }
 
 // PublishedWork devolve sql.ErrNoRows quando o projeto não existe ou não foi publicado
-func PublishedWork(ctx context.Context, slug string) (models.Work, error) {
-	return one(ctx, scanWork, works.selectAll()+published+" AND e.slug = $1", slug)
+func PublishedWork(ctx context.Context, db *sql.DB, slug string) (models.Work, error) {
+	return one(ctx, db, scanWork, works.selectAll()+published+" AND e.slug = $1", slug)
 }
 
 // Para o admin: tudo, inclusive rascunhos e agendados
-func AllWorks(ctx context.Context) ([]models.Work, error) {
-	return all(ctx, scanWork, works.selectAll()+" ORDER BY e.created_at DESC")
+func AllWorks(ctx context.Context, db *sql.DB) ([]models.Work, error) {
+	return all(ctx, db, scanWork, works.selectAll()+" ORDER BY e.created_at DESC")
 }
 
 // WorkByID devolve sql.ErrNoRows quando o projeto não existe
-func WorkByID(ctx context.Context, id int) (models.Work, error) {
-	return one(ctx, scanWork, works.selectAll()+" AND e.id = $1", id)
+func WorkByID(ctx context.Context, db *sql.DB, id int) (models.Work, error) {
+	return one(ctx, db, scanWork, works.selectAll()+" AND e.id = $1", id)
 }
 
-func Tags(ctx context.Context) ([]models.Tag, error) {
-	return all(ctx, scanTag, "SELECT id, name, slug FROM tags ORDER BY id")
+func Tags(ctx context.Context, db *sql.DB) ([]models.Tag, error) {
+	return all(ctx, db, scanTag, "SELECT id, name, slug FROM tags ORDER BY id")
 }
 
 // TagBySlug devolve sql.ErrNoRows quando a tag não existe
-func TagBySlug(ctx context.Context, slug string) (models.Tag, error) {
-	return one(ctx, scanTag, "SELECT id, name, slug FROM tags WHERE slug = $1", slug)
+func TagBySlug(ctx context.Context, db *sql.DB, slug string) (models.Tag, error) {
+	return one(ctx, db, scanTag, "SELECT id, name, slug FROM tags WHERE slug = $1", slug)
 }
 
 // ContentByKey devolve sql.ErrNoRows quando a chave não existe
-func ContentByKey(ctx context.Context, key string) (models.SiteContent, error) {
-	return one(ctx, func(row scanner) (c models.SiteContent, err error) {
+func ContentByKey(ctx context.Context, db *sql.DB, key string) (models.SiteContent, error) {
+	return one(ctx, db, func(row scanner) (c models.SiteContent, err error) {
 		err = row.Scan(&c.Key, &c.Value, &c.UpdatedAt)
 		return c, err
 	}, "SELECT key, value, updated_at FROM site_content WHERE key = $1", key)
 }
 
 // About devolve sql.ErrNoRows enquanto o texto não foi cadastrado
-func About(ctx context.Context) (models.About, error) {
-	return one(ctx, func(row scanner) (a models.About, err error) {
+func About(ctx context.Context, db *sql.DB) (models.About, error) {
+	return one(ctx, db, func(row scanner) (a models.About, err error) {
 		err = row.Scan(&a.Title, &a.Content, &a.UpdatedAt)
 		return a, err
 	}, "SELECT title, content, updated_at FROM about WHERE id = 1")
 }
 
-func ContactLinks(ctx context.Context) ([]models.ContactLink, error) {
-	return all(ctx, func(row scanner) (l models.ContactLink, err error) {
+func ContactLinks(ctx context.Context, db *sql.DB) ([]models.ContactLink, error) {
+	return all(ctx, db, func(row scanner) (l models.ContactLink, err error) {
 		err = row.Scan(&l.ID, &l.Type, &l.Label, &l.URL, &l.Position)
 		return l, err
 	}, "SELECT id, type, label, url, position FROM contact_links ORDER BY position, id")
@@ -154,17 +154,13 @@ func scanWork(row scanner) (w models.Work, err error) {
 		}
 	}
 
-	if err = json.Unmarshal(tags, &w.Tags); err != nil {
-		return w, err
-	}
-
-	w.AfterLoad()
-	return w, nil
+	err = json.Unmarshal(tags, &w.Tags)
+	return w, err
 }
 
 // all devolve uma lista vazia (nunca nil) quando nada é encontrado, para a API responder []
-func all[T any](ctx context.Context, scan func(scanner) (T, error), query string, args ...any) ([]T, error) {
-	rows, err := config.DB.QueryContext(ctx, query, args...)
+func all[T any](ctx context.Context, db *sql.DB, scan func(scanner) (T, error), query string, args ...any) ([]T, error) {
+	rows, err := db.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -182,6 +178,6 @@ func all[T any](ctx context.Context, scan func(scanner) (T, error), query string
 	return items, rows.Err()
 }
 
-func one[T any](ctx context.Context, scan func(scanner) (T, error), query string, args ...any) (T, error) {
-	return scan(config.DB.QueryRowContext(ctx, query, args...))
+func one[T any](ctx context.Context, db *sql.DB, scan func(scanner) (T, error), query string, args ...any) (T, error) {
+	return scan(db.QueryRowContext(ctx, query, args...))
 }

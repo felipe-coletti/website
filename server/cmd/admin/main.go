@@ -29,14 +29,24 @@ func main() {
 		log.Fatalf("Failed to read .env: %v", err)
 	}
 
-	config.StartDB()
+	db, err := config.OpenDB(config.DatabaseFromEnv())
+	if err != nil {
+		log.Fatalf("Failed to connect to database: %v", err)
+	}
+	log.Println("PostgreSQL connection established")
 
 	passwordHash := os.Getenv("ADMIN_PASSWORD_HASH")
 	if passwordHash == "" {
 		log.Fatal("ADMIN_PASSWORD_HASH is not set. Generate it with: go run ./cmd/admin hash-password")
 	}
 
-	store, err := storage.FromEnv()
+	store, err := storage.New(storage.Config{
+		AccountID:       os.Getenv("R2_ACCOUNT_ID"),
+		AccessKeyID:     os.Getenv("R2_ACCESS_KEY_ID"),
+		SecretAccessKey: os.Getenv("R2_SECRET_ACCESS_KEY"),
+		Bucket:          os.Getenv("R2_BUCKET"),
+		Endpoint:        os.Getenv("R2_ENDPOINT"),
+	}, time.Now)
 	if errors.Is(err, storage.ErrNotConfigured) {
 		log.Println("Warning: R2 is not configured, image uploads are disabled")
 	} else if err != nil {
@@ -53,7 +63,14 @@ func main() {
 		adminDir = "../admin"
 	}
 
-	app, err := admin.New(passwordHash, store, port)
+	app, err := admin.New(admin.Config{
+		DB:           db,
+		PasswordHash: passwordHash,
+		Storage:      store,
+		ImagesURL:    os.Getenv("IMAGES_URL"),
+		Port:         port,
+		Now:          time.Now,
+	})
 	if err != nil {
 		log.Fatal(err)
 	}

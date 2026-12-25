@@ -15,10 +15,10 @@ type Work struct {
 	PublishedAt *time.Time    `json:"publishedAt"`
 	CoverRef    *images.Ref   `json:"-"`
 	Tags        []Tag         `json:"tags"`
-	Cover       *images.Image `json:"cover" db:"-"`
+	Cover       *images.Image `json:"cover"`
 }
 
-// AfterLoad monta as URLs da capa a partir da referência salva no banco
-func (w *Work) AfterLoad() {
-	w.Cover = w.CoverRef.Image()
+// ResolveCover monta as URLs da capa a partir da referência salva no banco
+func (w *Work) ResolveCover(imagesURL string) {
+	w.Cover = w.CoverRef.Image(imagesURL)
 }

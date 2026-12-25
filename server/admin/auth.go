@@ -18,10 +18,11 @@ const (
 type sessions struct {
 	mu     sync.Mutex
 	expiry map[string]time.Time
+	now    func() time.Time
 }
 
-func newSessions() *sessions {
-	return &sessions{expiry: map[string]time.Time{}}
+func newSessions(now func() time.Time) *sessions {
+	return &sessions{expiry: map[string]time.Time{}, now: now}
 }
 
 func (s *sessions) create() (string, error) {
@@ -35,7 +36,7 @@ func (s *sessions) create() (string, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	s.expiry[token] = time.Now().Add(sessionTTL)
+	s.expiry[token] = s.now().Add(sessionTTL)
 	return token, nil
 }
 
@@ -44,7 +45,7 @@ func (s *sessions) valid(token string) bool {
 	defer s.mu.Unlock()
 
 	expiry, ok := s.expiry[token]
-	if ok && time.Now().After(expiry) {
+	if ok && s.now().After(expiry) {
 		delete(s.expiry, token)
 		return false
 	}

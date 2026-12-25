@@ -9,7 +9,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-	"website-backend/config"
 	"website-backend/httpx"
 	"website-backend/images"
 	"website-backend/queries"
@@ -25,7 +24,7 @@ type workInput struct {
 }
 
 // Publicado sem data vira "publicado agora"; uma data futura agenda a publicação
-func (input *workInput) normalize() error {
+func (input *workInput) normalize(now time.Time) error {
 	input.Title = strings.TrimSpace(input.Title)
 
 	if input.Title == "" {
@@ -33,7 +32,6 @@ func (input *workInput) normalize() error {
 	}
 
 	if input.IsPublished && input.PublishedAt == nil {
-		now := time.Now()
 		input.PublishedAt = &now
 	}
 
@@ -42,11 +40,15 @@ func (input *workInput) normalize() error {
 
 // Diferente da API pública, lista tudo: rascunhos e agendados também
 func (a *App) listWorks(w http.ResponseWriter, r *http.Request) {
-	works, err := queries.AllWorks(r.Context())
+	works, err := queries.AllWorks(r.Context(), a.db)
 	if err != nil {
 		log.Printf("Failed to fetch projects: %v", err)
 		httpx.Error(w, http.StatusInternalServerError, "Failed to fetch projects")
 		return
+	}
+
+	for i := range works {
+		works[i].ResolveCover(a.imagesURL)
 	}
 
 	httpx.JSON(w, http.StatusOK, works)
@@ -54,19 +56,19 @@ func (a *App) listWorks(w http.ResponseWriter, r *http.Request) {
 
 func (a *App) getWork(w http.ResponseWriter, r *http.Request) {
 	if id, ok := workID(w, r); ok {
-		respondWithWork(w, r, http.StatusOK, id)
+		a.respondWithWork(w, r, http.StatusOK, id)
 	}
 }
 
 func (a *App) createWork(w http.ResponseWriter, r *http.Request) {
 	var input workInput
-	if !bindWorkInput(w, r, &input) {
+	if !a.bindWorkInput(w, r, &input) {
 		return
 	}
 
 	// O slug fica de fora: o banco gera o ID de 6 caracteres
 	var id int
-	err := config.DB.QueryRowContext(r.Context(),
+	err := a.db.QueryRowContext(r.Context(),
 		"INSERT INTO works (title, content, is_published, published_at) VALUES ($1, $2, $3, $4) RETURNING id",
 		input.Title, input.Content, input.IsPublished, input.PublishedAt,
 	).Scan(&id)
@@ -77,7 +79,7 @@ func (a *App) createWork(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	respondWithWork(w, r, http.StatusCreated, id)
+	a.respondWithWork(w, r, http.StatusCreated, id)
 }
 
 func (a *App) updateWork(w http.ResponseWriter, r *http.Request) {
@@ -87,7 +89,7 @@ func (a *App) updateWork(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var input workInput
-	if !bindWorkInput(w, r, &input) {
+	if !a.bindWorkInput(w, r, &input) {
 		return
 	}
 
@@ -102,7 +104,7 @@ func (a *App) deleteWork(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	result, err := config.DB.ExecContext(r.Context(), "DELETE FROM works WHERE id = $1", id)
+	result, err := a.db.ExecContext(r.Context(), "DELETE FROM works WHERE id = $1", id)
 	if err != nil {
 		log.Printf("Failed to delete project: %v", err)
 		httpx.Error(w, http.StatusInternalServerError, "Failed to delete project")
@@ -128,7 +130,7 @@ func (a *App) uploadCover(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if _, err := queries.WorkByID(r.Context(), id); err != nil {
+	if _, err := queries.WorkByID(r.Context(), a.db, id); err != nil {
 		writeWorkError(w, err)
 		return
 	}
@@ -178,7 +180,7 @@ func (a *App) removeCover(w http.ResponseWriter, r *http.Request) {
 
 // Executa um UPDATE no projeto ($1 = id) e responde com o projeto atualizado
 func (a *App) execOnWork(w http.ResponseWriter, r *http.Request, id int, message string, query string, args ...any) {
-	result, err := config.DB.ExecContext(r.Context(), query, append([]any{id}, args...)...)
+	result, err := a.db.ExecContext(r.Context(), query, append([]any{id}, args...)...)
 	if err != nil {
 		log.Printf("%s: %v", message, err)
 		httpx.Error(w, http.StatusInternalServerError, message)
@@ -189,7 +191,7 @@ func (a *App) execOnWork(w http.ResponseWriter, r *http.Request, id int, message
 		return
 	}
 
-	respondWithWork(w, r, http.StatusOK, id)
+	a.respondWithWork(w, r, http.StatusOK, id)
 }
 
 func workID(w http.ResponseWriter, r *http.Request) (int, bool) {
@@ -202,13 +204,13 @@ func workID(w http.ResponseWriter, r *http.Request) (int, bool) {
 	return id, true
 }
 
-func bindWorkInput(w http.ResponseWriter, r *http.Request, input *workInput) bool {
+func (a *App) bindWorkInput(w http.ResponseWriter, r *http.Request, input *workInput) bool {
 	if err := httpx.DecodeJSON(w, r, input); err != nil {
 		httpx.Error(w, http.StatusBadRequest, "Invalid request")
 		return false
 	}
 
-	if err := input.normalize(); err != nil {
+	if err := input.normalize(a.now()); err != nil {
 		httpx.Error(w, http.StatusBadRequest, err.Error())
 		return false
 	}
@@ -216,13 +218,14 @@ func bindWorkInput(w http.ResponseWriter, r *http.Request, input *workInput) boo
 	return true
 }
 
-func respondWithWork(w http.ResponseWriter, r *http.Request, status int, id int) {
-	work, err := queries.WorkByID(r.Context(), id)
+func (a *App) respondWithWork(w http.ResponseWriter, r *http.Request, status int, id int) {
+	work, err := queries.WorkByID(r.Context(), a.db, id)
 	if err != nil {
 		writeWorkError(w, err)
 		return
 	}
 
+	work.ResolveCover(a.imagesURL)
 	httpx.JSON(w, status, work)
 }
 

@@ -22,21 +22,26 @@ func main() {
 		}
 	}
 
-	config.StartDB()
+	db, err := config.OpenDB(config.DatabaseFromEnv())
+	if err != nil {
+		log.Fatalf("Failed to connect to database: %v", err)
+	}
+	log.Println("PostgreSQL connection established")
 
-	clientURL := os.Getenv("CLIENT_URL")
-	if clientURL == "" {
-		clientURL = "http://localhost:5173"
+	clientURL := envOr("CLIENT_URL", "http://localhost:5173")
+	clientDir := envOr("CLIENT_DIR", "../client")
+
+	site := &handlers.Site{
+		DB:        db,
+		SiteURL:   os.Getenv("SITE_URL"),
+		ImagesURL: os.Getenv("IMAGES_URL"),
 	}
 
 	mux := http.NewServeMux()
-	routes.SetupRoutes(mux)
-	serveClient(mux)
+	routes.SetupRoutes(mux, site)
+	serveClient(mux, site, clientDir)
 
-	port := os.Getenv("PORT")
-	if port == "" {
-		port = "8080"
-	}
+	port := envOr("PORT", "8080")
 
 	if port[0] != ':' {
 		port = ":" + port
@@ -59,12 +64,14 @@ func main() {
 	}
 }
 
-func serveClient(mux *http.ServeMux) {
-	clientDir := os.Getenv("CLIENT_DIR")
-	if clientDir == "" {
-		clientDir = "../client"
+func envOr(name string, fallback string) string {
+	if value := os.Getenv(name); value != "" {
+		return value
 	}
+	return fallback
+}
 
+func serveClient(mux *http.ServeMux, site *handlers.Site, clientDir string) {
 	srcDir := filepath.Join(clientDir, "src")
 	favicon := filepath.Join(clientDir, "favicon.svg")
 
@@ -73,7 +80,7 @@ func serveClient(mux *http.ServeMux) {
 		http.ServeFile(w, r, favicon)
 	})
 
-	servePage := handlers.ServePage(filepath.Join(clientDir, "index.html"))
+	servePage := site.ServePage(filepath.Join(clientDir, "index.html"))
 
 	// Tudo que nenhuma outra rota atendeu: JSON 404 em /api e, nas demais rotas,
 	// o index.html com os metadados da página (ou 404)

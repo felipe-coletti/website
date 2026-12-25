@@ -2,45 +2,64 @@ package config
 
 import (
 	"database/sql"
-	"log"
 	"os"
 	"strings"
 
 	_ "github.com/lib/pq"
 )
 
-var DB *sql.DB
+type Database struct {
+	Host     string
+	Port     string
+	User     string
+	Password string
+	Name     string
+	SSLMode  string
+}
 
-func StartDB() {
-	settings := []struct{ key, env string }{
-		{"host", "DB_HOST"},
-		{"port", "DB_PORT"},
-		{"user", "DB_USER"},
-		{"password", "DB_PASSWORD"},
-		{"dbname", "DB_NAME"},
-		{"sslmode", "DB_SSLMODE"},
+// DatabaseFromEnv lê as variáveis DB_*; só os programas (cmd e main) chamam
+func DatabaseFromEnv() Database {
+	return Database{
+		Host:     os.Getenv("DB_HOST"),
+		Port:     os.Getenv("DB_PORT"),
+		User:     os.Getenv("DB_USER"),
+		Password: os.Getenv("DB_PASSWORD"),
+		Name:     os.Getenv("DB_NAME"),
+		SSLMode:  os.Getenv("DB_SSLMODE"),
+	}
+}
+
+// OpenDB abre o pool de conexões e confirma que o banco responde
+func OpenDB(d Database) (*sql.DB, error) {
+	settings := []struct{ key, value string }{
+		{"host", d.Host},
+		{"port", d.Port},
+		{"user", d.User},
+		{"password", d.Password},
+		{"dbname", d.Name},
+		{"sslmode", d.SSLMode},
 	}
 
-	// Só entram as variáveis preenchidas: um valor vazio ("password= dbname=...")
+	// Só entram os valores preenchidos: um valor vazio ("password= dbname=...")
 	// faria o parser ler o próximo par como valor
 	var parts []string
 	for _, s := range settings {
-		if value := os.Getenv(s.env); value != "" {
-			parts = append(parts, s.key+"='"+dsnEscaper.Replace(value)+"'")
+		if s.value != "" {
+			parts = append(parts, s.key+"='"+dsnEscaper.Replace(s.value)+"'")
 		}
 	}
 
-	var err error
-	DB, err = sql.Open("postgres", strings.Join(parts, " "))
+	db, err := sql.Open("postgres", strings.Join(parts, " "))
 	if err != nil {
-		log.Fatalf("Failed to configure database: %v", err)
+		return nil, err
 	}
 
-	if err := DB.Ping(); err != nil {
-		log.Fatalf("Failed to connect to database: %v", err)
+	if err := db.Ping(); err != nil {
+		db.Close()
+		return nil, err
 	}
 
-	log.Println("PostgreSQL connection established")
+	return db, nil
 }
 
 var dsnEscaper = strings.NewReplacer(`\`, `\\`, `'`, `\'`)

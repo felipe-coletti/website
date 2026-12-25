@@ -13,7 +13,6 @@ import (
 	"io"
 	"net/http"
 	"net/url"
-	"os"
 	"sort"
 	"strings"
 	"time"
@@ -33,22 +32,27 @@ type Storage struct {
 	accessKey string
 	secretKey string
 	client    *http.Client
+	now       func() time.Time
 }
 
-// FromEnv lê a configuração do R2. R2_ENDPOINT é opcional e serve para apontar para outro serviço
+// Config vem das variáveis R2_*. Endpoint é opcional e serve para apontar para outro serviço
 // compatível com S3; o padrão é o endpoint da conta no R2.
-func FromEnv() (*Storage, error) {
-	accountID := os.Getenv("R2_ACCOUNT_ID")
-	accessKey := os.Getenv("R2_ACCESS_KEY_ID")
-	secretKey := os.Getenv("R2_SECRET_ACCESS_KEY")
-	bucket := os.Getenv("R2_BUCKET")
-	endpoint := os.Getenv("R2_ENDPOINT")
+type Config struct {
+	AccountID       string
+	AccessKeyID     string
+	SecretAccessKey string
+	Bucket          string
+	Endpoint        string
+}
 
-	if endpoint == "" && accountID != "" {
-		endpoint = "https://" + accountID + ".r2.cloudflarestorage.com"
+// New valida a configuração; now é o relógio usado na data das assinaturas
+func New(c Config, now func() time.Time) (*Storage, error) {
+	endpoint := c.Endpoint
+	if endpoint == "" && c.AccountID != "" {
+		endpoint = "https://" + c.AccountID + ".r2.cloudflarestorage.com"
 	}
 
-	if endpoint == "" || accessKey == "" || secretKey == "" || bucket == "" {
+	if endpoint == "" || c.AccessKeyID == "" || c.SecretAccessKey == "" || c.Bucket == "" {
 		return nil, ErrNotConfigured
 	}
 
@@ -59,10 +63,11 @@ func FromEnv() (*Storage, error) {
 
 	return &Storage{
 		endpoint:  parsed,
-		bucket:    bucket,
-		accessKey: accessKey,
-		secretKey: secretKey,
+		bucket:    c.Bucket,
+		accessKey: c.AccessKeyID,
+		secretKey: c.SecretAccessKey,
 		client:    &http.Client{Timeout: time.Minute},
+		now:       now,
 	}, nil
 }
 
@@ -81,7 +86,7 @@ func (s *Storage) Put(ctx context.Context, key string, data []byte, contentType 
 	req.Header.Set("Cache-Control", cacheControl)
 
 	payloadHash := sha256.Sum256(data)
-	s.sign(req, hex.EncodeToString(payloadHash[:]), time.Now())
+	s.sign(req, hex.EncodeToString(payloadHash[:]), s.now())
 
 	res, err := s.client.Do(req)
 	if err != nil {

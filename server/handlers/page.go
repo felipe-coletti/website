@@ -46,7 +46,7 @@ type pageMeta struct {
 
 // ServePage devolve o index.html com status e metadados (title, description, Open Graph)
 // da rota, para buscadores e prévias de links, que não executam o JavaScript do client.
-func ServePage(indexFile string) http.HandlerFunc {
+func (s *Site) ServePage(indexFile string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		index, err := os.ReadFile(indexFile)
 		if err != nil {
@@ -55,8 +55,8 @@ func ServePage(indexFile string) http.HandlerFunc {
 			return
 		}
 
-		meta := resolvePage(r.Context(), r.URL.Path, defaultDescription(index))
-		page := injectMeta(string(index), meta, absoluteURL(r.URL.Path))
+		meta := s.resolvePage(r.Context(), r.URL.Path, defaultDescription(index))
+		page := injectMeta(string(index), meta, absoluteURL(s.SiteURL, r.URL.Path))
 
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.WriteHeader(meta.status)
@@ -64,7 +64,7 @@ func ServePage(indexFile string) http.HandlerFunc {
 	}
 }
 
-func resolvePage(ctx context.Context, path string, fallbackDescription string) pageMeta {
+func (s *Site) resolvePage(ctx context.Context, path string, fallbackDescription string) pageMeta {
 	if len(path) > 1 {
 		path = strings.TrimRight(path, "/")
 	}
@@ -77,16 +77,16 @@ func resolvePage(ctx context.Context, path string, fallbackDescription string) p
 	}
 
 	if slug, ok := strings.CutPrefix(path, "/blog/"); ok && !strings.Contains(slug, "/") {
-		post, err := queries.PublishedPost(ctx, slug)
+		post, err := queries.PublishedPost(ctx, s.DB, slug)
 		return detailMeta(meta, err, post.Title, post.Content)
 	}
 
 	if slug, ok := strings.CutPrefix(path, "/work/"); ok && !strings.Contains(slug, "/") {
-		work, err := queries.PublishedWork(ctx, slug)
+		work, err := queries.PublishedWork(ctx, s.DB, slug)
 		meta = detailMeta(meta, err, work.Title, work.Content)
 
 		if meta.status == http.StatusOK {
-			meta.image = work.CoverRef.LargestURL()
+			meta.image = work.CoverRef.LargestURL(s.ImagesURL)
 		}
 
 		return meta
@@ -197,8 +197,8 @@ func excerpt(content string) string {
 }
 
 // Sem SITE_URL configurada, og:url e canonical são omitidos
-func absoluteURL(path string) string {
-	siteURL := strings.TrimRight(os.Getenv("SITE_URL"), "/")
+func absoluteURL(siteURL string, path string) string {
+	siteURL = strings.TrimRight(siteURL, "/")
 	if siteURL == "" {
 		return ""
 	}

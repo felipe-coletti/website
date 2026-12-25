@@ -1,33 +1,49 @@
 package admin
 
 import (
+	"database/sql"
 	"net"
 	"net/http"
 	"path/filepath"
 	"strings"
+	"time"
 	"website-backend/httpx"
 	"website-backend/storage"
 )
 
 type App struct {
-	password passwordHash
-	sessions *sessions
-	storage  *storage.Storage
-	port     string
+	db        *sql.DB
+	password  passwordHash
+	sessions  *sessions
+	storage   *storage.Storage
+	imagesURL string
+	port      string
+	now       func() time.Time
 }
 
-// store pode ser nil (R2 não configurado): o admin funciona, só o upload de imagens fica indisponível
-func New(hash string, store *storage.Storage, port string) (*App, error) {
-	password, err := parsePasswordHash(hash)
+type Config struct {
+	DB           *sql.DB
+	PasswordHash string           // gerado por HashPassword
+	Storage      *storage.Storage // nil sem R2: o admin funciona, só o upload de imagens fica indisponível
+	ImagesURL    string           // domínio público das imagens, para montar as URLs das capas
+	Port         string           // o mesmo em que o servidor escuta, conferido no Host
+	Now          func() time.Time // relógio das sessões e das publicações sem data
+}
+
+func New(c Config) (*App, error) {
+	password, err := parsePasswordHash(c.PasswordHash)
 	if err != nil {
 		return nil, err
 	}
 
 	return &App{
-		password: password,
-		sessions: newSessions(),
-		storage:  store,
-		port:     port,
+		db:        c.DB,
+		password:  password,
+		sessions:  newSessions(c.Now),
+		storage:   c.Storage,
+		imagesURL: c.ImagesURL,
+		port:      c.Port,
+		now:       c.Now,
 	}, nil
 }
 

@@ -4,7 +4,6 @@ import (
 	"database/sql/driver"
 	"encoding/json"
 	"fmt"
-	"os"
 	"strconv"
 	"strings"
 )
@@ -30,10 +29,10 @@ func (r Ref) VariantKey(width int) string {
 	return fmt.Sprintf("%s-%d.%s", r.Key, width, r.Ext)
 }
 
-// Image monta as URLs públicas a partir de IMAGES_URL (ex: https://img.felipecoletti.com).
-// Sem IMAGES_URL configurada, não há como montar as URLs e a imagem é omitida.
-func (r *Ref) Image() *Image {
-	baseURL := strings.TrimRight(os.Getenv("IMAGES_URL"), "/")
+// Image monta as URLs públicas a partir do domínio das imagens (IMAGES_URL, ex: https://img.felipecoletti.com).
+// Sem esse domínio, não há como montar as URLs e a imagem é omitida.
+func (r *Ref) Image(baseURL string) *Image {
+	baseURL = strings.TrimRight(baseURL, "/")
 
 	if r == nil || len(r.Widths) == 0 || baseURL == "" {
 		return nil
@@ -57,8 +56,8 @@ func (r *Ref) Image() *Image {
 }
 
 // LargestURL é usada no og:image, onde não existe srcset
-func (r *Ref) LargestURL() string {
-	baseURL := strings.TrimRight(os.Getenv("IMAGES_URL"), "/")
+func (r *Ref) LargestURL(baseURL string) string {
+	baseURL = strings.TrimRight(baseURL, "/")
 
 	if r == nil || len(r.Widths) == 0 || baseURL == "" {
 		return ""
