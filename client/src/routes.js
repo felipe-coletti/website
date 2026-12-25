@@ -1,7 +1,7 @@
 export const routes = [
     { path: '/', tag: 'fc-home-page', title: '', load: () => import('./pages/fc-home-page.js') },
     { path: '/work', tag: 'fc-work-page', title: 'Work', load: () => import('./pages/fc-work-page.js') },
-    { path: '/work/:slug', tag: 'fc-project-page', title: 'Work', load: () => import('./pages/fc-project-page.js') },
+    { path: '/work/:slug', tag: 'fc-work-detail-page', title: 'Work', load: () => import('./pages/fc-work-detail-page.js') },
     { path: '/blog', tag: 'fc-blog-page', title: 'Blog', load: () => import('./pages/fc-blog-page.js') },
     { path: '/blog/:slug', tag: 'fc-post-page', title: 'Blog', load: () => import('./pages/fc-post-page.js') },
     { path: '/about', tag: 'fc-about-page', title: 'About', load: () => import('./pages/fc-about-page.js') },

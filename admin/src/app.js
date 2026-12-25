@@ -116,10 +116,10 @@ async function renderWorks() {
     logoutButton.hidden = false
     view.innerHTML = html`
         <div class="heading">
-            <h1>Projects</h1>
-            <a class="button" href="#/works/new">New project</a>
+            <h1>Works</h1>
+            <a class="button" href="#/works/new">New work</a>
         </div>
-        ${works.length === 0 ? html`<p class="muted">No projects yet.</p>` : html`
+        ${works.length === 0 ? html`<p class="muted">No works yet.</p>` : html`
         <table>
             <thead><tr><th>Title</th><th>Status</th><th>Publication</th><th>Cover</th></tr></thead>
             <tbody>
@@ -141,8 +141,8 @@ async function renderWorkForm(id) {
 
     logoutButton.hidden = false
     view.innerHTML = html`
-        <a href="#/works" class="back">← Projects</a>
-        <h1>${id ? work.title : 'New project'}</h1>
+        <a href="#/works" class="back">← Works</a>
+        <h1>${id ? work.title : 'New work'}</h1>
         ${id ? html`<p class="muted">URL: /work/${work.slug} · ${status(work)}</p>` : ''}
 
         <form class="card" id="work">

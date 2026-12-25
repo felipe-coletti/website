@@ -42,8 +42,8 @@ func (input *workInput) normalize(now time.Time) error {
 func (a *App) listWorks(w http.ResponseWriter, r *http.Request) {
 	works, err := queries.AllWorks(r.Context(), a.db)
 	if err != nil {
-		log.Printf("Failed to fetch projects: %v", err)
-		httpx.Error(w, http.StatusInternalServerError, "Failed to fetch projects")
+		log.Printf("Failed to fetch works: %v", err)
+		httpx.Error(w, http.StatusInternalServerError, "Failed to fetch works")
 		return
 	}
 
@@ -74,8 +74,8 @@ func (a *App) createWork(w http.ResponseWriter, r *http.Request) {
 	).Scan(&id)
 
 	if err != nil {
-		log.Printf("Failed to create project: %v", err)
-		httpx.Error(w, http.StatusInternalServerError, "Failed to create project")
+		log.Printf("Failed to create work: %v", err)
+		httpx.Error(w, http.StatusInternalServerError, "Failed to create work")
 		return
 	}
 
@@ -93,7 +93,7 @@ func (a *App) updateWork(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	a.execOnWork(w, r, id, "Failed to update project",
+	a.execOnWork(w, r, id, "Failed to update work",
 		"UPDATE works SET title = $2, content = $3, is_published = $4, published_at = $5 WHERE id = $1",
 		input.Title, input.Content, input.IsPublished, input.PublishedAt)
 }
@@ -106,8 +106,8 @@ func (a *App) deleteWork(w http.ResponseWriter, r *http.Request) {
 
 	result, err := a.db.ExecContext(r.Context(), "DELETE FROM works WHERE id = $1", id)
 	if err != nil {
-		log.Printf("Failed to delete project: %v", err)
-		httpx.Error(w, http.StatusInternalServerError, "Failed to delete project")
+		log.Printf("Failed to delete work: %v", err)
+		httpx.Error(w, http.StatusInternalServerError, "Failed to delete work")
 		return
 	}
 
@@ -197,7 +197,7 @@ func (a *App) execOnWork(w http.ResponseWriter, r *http.Request, id int, message
 func workID(w http.ResponseWriter, r *http.Request) (int, bool) {
 	id, err := strconv.Atoi(r.PathValue("id"))
 	if err != nil || id < 1 {
-		httpx.Error(w, http.StatusNotFound, "Project not found")
+		httpx.Error(w, http.StatusNotFound, "Work not found")
 		return 0, false
 	}
 
@@ -231,25 +231,25 @@ func (a *App) respondWithWork(w http.ResponseWriter, r *http.Request, status int
 
 func writeWorkError(w http.ResponseWriter, err error) {
 	if errors.Is(err, sql.ErrNoRows) {
-		httpx.Error(w, http.StatusNotFound, "Project not found")
+		httpx.Error(w, http.StatusNotFound, "Work not found")
 		return
 	}
 
-	log.Printf("Failed to fetch project: %v", err)
-	httpx.Error(w, http.StatusInternalServerError, "Failed to fetch project")
+	log.Printf("Failed to fetch work: %v", err)
+	httpx.Error(w, http.StatusInternalServerError, "Failed to fetch work")
 }
 
 // changedWork responde 404 quando nenhum projeto foi alterado (id inexistente)
 func changedWork(w http.ResponseWriter, result sql.Result) bool {
 	affected, err := result.RowsAffected()
 	if err != nil {
-		log.Printf("Failed to count changed projects: %v", err)
+		log.Printf("Failed to count changed works: %v", err)
 		httpx.Error(w, http.StatusInternalServerError, "Internal server error")
 		return false
 	}
 
 	if affected == 0 {
-		httpx.Error(w, http.StatusNotFound, "Project not found")
+		httpx.Error(w, http.StatusNotFound, "Work not found")
 		return false
 	}
 

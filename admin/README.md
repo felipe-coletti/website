@@ -2,7 +2,7 @@
 
 Panel to create and edit the site's content. It runs **only on your machine**, as a separate server (`server/cmd/admin`) with its own API. The production binary (`server/main.go`) has no write routes at all, so a bug or a leaked password can't change the site from the internet.
 
-For now it covers projects: creating, editing, publishing or scheduling, deleting and uploading covers. The routes are in `server/admin/app.go`.
+For now it covers works: creating, editing, publishing or scheduling, deleting and uploading covers. The routes are in `server/admin/app.go`.
 
 ```bash
 cd server && go run ./cmd/admin

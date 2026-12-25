@@ -63,13 +63,13 @@ func (s *Site) GetWorks(w http.ResponseWriter, r *http.Request) {
 	for i := range works {
 		works[i].ResolveCover(s.ImagesURL)
 	}
-	writeList(w, works, err, "Failed to fetch projects")
+	writeList(w, works, err, "Failed to fetch works")
 }
 
 func (s *Site) GetWorkBySlug(w http.ResponseWriter, r *http.Request) {
 	work, err := queries.PublishedWork(r.Context(), s.DB, r.PathValue("slug"))
 	work.ResolveCover(s.ImagesURL)
-	writeOne(w, work, err, "Project not found")
+	writeOne(w, work, err, "Work not found")
 }
 
 func (s *Site) GetContentByKey(w http.ResponseWriter, r *http.Request) {

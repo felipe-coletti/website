@@ -66,7 +66,7 @@ sheet.replaceSync(`
     }
 `)
 
-class ProjectCard extends HTMLElement {
+class WorkCard extends HTMLElement {
     static get observedAttributes() {
         return ['to', 'src', 'srcset', 'heading']
     }
@@ -139,4 +139,4 @@ class ProjectCard extends HTMLElement {
     }
 }
 
-customElements.define('fc-project-card', ProjectCard)
+customElements.define('fc-work-card', WorkCard)
