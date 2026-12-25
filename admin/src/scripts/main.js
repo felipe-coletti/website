@@ -3,7 +3,7 @@ import { api, UnauthorizedError } from './api.js'
 const view = document.getElementById('view')
 const logoutButton = document.getElementById('logout')
 
-// Rotas por hash: #/works, #/works/new, #/works/:id
+// Hash routes: #/works, #/works/new, #/works/:id
 const routes = [
     { pattern: /^#\/works\/new$/, render: () => renderWorkForm(null) },
     { pattern: /^#\/works\/(\d+)$/, render: (id) => renderWorkForm(id) },
