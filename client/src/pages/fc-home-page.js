@@ -28,6 +28,12 @@ sheet.replaceSync(`
     .latest h2 {
         font-size: var(--text-h4);
     }
+
+    /* Aligned with the section headings, unlike the centered message of the listings */
+    .section .message {
+        align-items: flex-start;
+        text-align: left;
+    }
 `)
 
 class HomePage extends HTMLElement {
@@ -42,16 +48,20 @@ class HomePage extends HTMLElement {
                 <section class="section">
                     <h1>Welcome</h1>
                     <div class="intro content" hidden></div>
+                    <div class="message intro-message" role="status" hidden><p class="text">Failed to load content</p></div>
                 </section>
                 <section class="section latest" hidden>
                     <h2>Latest blog posts</h2>
                     <fc-post-list></fc-post-list>
+                    <div class="message latest-message" role="status" hidden><p class="text">Failed to load content</p></div>
                 </section>
             </main>
         `
 
         this._intro = shadow.querySelector('.intro')
+        this._introMessage = shadow.querySelector('.intro-message')
         this._latest = shadow.querySelector('.latest')
+        this._latestMessage = shadow.querySelector('.latest-message')
         this._postList = shadow.querySelector('fc-post-list')
     }
 
@@ -70,8 +80,9 @@ class HomePage extends HTMLElement {
             this._intro.innerHTML = content.value
             this._intro.hidden = false
         } catch (error) {
-            // Without the text, the home page keeps only the title
+            // A missing text comes back as null and leaves only the title; this is a real failure
             console.error(error)
+            this._introMessage.hidden = false
         }
     }
 
@@ -85,8 +96,11 @@ class HomePage extends HTMLElement {
             this._postList.posts = latest
             this._latest.hidden = false
         } catch (error) {
-            // The section is optional: if the API fails, the home page keeps working without it
+            // With no posts the section stays hidden; a failure shows it with the message instead
             console.error(error)
+            this._postList.hidden = true
+            this._latestMessage.hidden = false
+            this._latest.hidden = false
         }
     }
 }
