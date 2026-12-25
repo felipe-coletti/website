@@ -2,15 +2,15 @@ package images
 
 import "image"
 
-// resize reduz a imagem pela média das áreas (box filter): cada pixel de destino é a média
-// ponderada dos pixels de origem que ele cobre. É o método de melhor qualidade para reduzir
-// (sem serrilhado nem moiré) e cabe na biblioteca padrão. Só reduz; não serve para ampliar.
+// resize shrinks the image by area averaging (box filter): each destination pixel is the weighted
+// average of the source pixels it covers. It's the best-quality method for shrinking (no aliasing
+// or moiré) and fits in the standard library. It only shrinks; it can't enlarge.
 func resize(src *image.RGBA, width, height int) *image.RGBA {
 	srcW, srcH := src.Bounds().Dx(), src.Bounds().Dy()
 	xWeights := weights(srcW, width)
 	yWeights := weights(srcH, height)
 
-	// Passo horizontal: srcH linhas com a nova largura
+	// Horizontal pass: srcH rows at the new width
 	tmp := make([]float32, width*srcH*4)
 
 	for y := range srcH {
@@ -30,7 +30,7 @@ func resize(src *image.RGBA, width, height int) *image.RGBA {
 		}
 	}
 
-	// Passo vertical
+	// Vertical pass
 	dst := image.NewRGBA(image.Rect(0, 0, width, height))
 
 	for y, ws := range yWeights {
@@ -57,7 +57,7 @@ type weight struct {
 	weight float32
 }
 
-// Para cada posição de destino, os pixels de origem cobertos e quanto de cada um (somam 1)
+// For each destination position, the source pixels it covers and how much of each (summing to 1)
 func weights(srcSize, dstSize int) [][]weight {
 	scale := float64(srcSize) / float64(dstSize)
 	result := make([][]weight, dstSize)

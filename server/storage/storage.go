@@ -1,5 +1,5 @@
-// Pacote storage envia arquivos ao Cloudflare R2 pela API compatível com S3, assinando as
-// requisições com AWS Signature Version 4 (só o PUT de objetos, que é tudo o que o admin usa).
+// Package storage sends files to Cloudflare R2 through its S3-compatible API, signing the
+// requests with AWS Signature Version 4 (only object PUT, which is all the admin uses).
 package storage
 
 import (
@@ -13,42 +13,48 @@ import (
 	"io"
 	"net/http"
 	"net/url"
-	"os"
 	"sort"
 	"strings"
 	"time"
 )
 
-// Os nomes dos arquivos vêm do hash do conteúdo e nunca mudam, então podem ficar em cache para sempre
+// File names come from a hash of the content and never change, so they can be cached forever
 const cacheControl = "public, max-age=31536000, immutable"
 
-// O R2 aceita "auto" como região
+// R2 accepts "auto" as the region
 const region = "auto"
 
+// ErrNotConfigured is returned by New when a required R2_* variable is empty.
 var ErrNotConfigured = errors.New("storage is not configured (R2_* variables)")
 
+// Storage sends objects to one bucket.
 type Storage struct {
 	endpoint  *url.URL
 	bucket    string
 	accessKey string
 	secretKey string
 	client    *http.Client
+	now       func() time.Time
 }
 
-// FromEnv lê a configuração do R2. R2_ENDPOINT é opcional e serve para apontar para outro serviço
-// compatível com S3; o padrão é o endpoint da conta no R2.
-func FromEnv() (*Storage, error) {
-	accountID := os.Getenv("R2_ACCOUNT_ID")
-	accessKey := os.Getenv("R2_ACCESS_KEY_ID")
-	secretKey := os.Getenv("R2_SECRET_ACCESS_KEY")
-	bucket := os.Getenv("R2_BUCKET")
-	endpoint := os.Getenv("R2_ENDPOINT")
+// Config comes from the R2_* variables. Endpoint is optional and points to another S3-compatible
+// service; the default is the account's R2 endpoint.
+type Config struct {
+	AccountID       string
+	AccessKeyID     string
+	SecretAccessKey string
+	Bucket          string
+	Endpoint        string
+}
 
-	if endpoint == "" && accountID != "" {
-		endpoint = "https://" + accountID + ".r2.cloudflarestorage.com"
+// New validates the configuration; now is the clock used for the signature dates
+func New(c Config, now func() time.Time) (*Storage, error) {
+	endpoint := c.Endpoint
+	if endpoint == "" && c.AccountID != "" {
+		endpoint = "https://" + c.AccountID + ".r2.cloudflarestorage.com"
 	}
 
-	if endpoint == "" || accessKey == "" || secretKey == "" || bucket == "" {
+	if endpoint == "" || c.AccessKeyID == "" || c.SecretAccessKey == "" || c.Bucket == "" {
 		return nil, ErrNotConfigured
 	}
 
@@ -59,14 +65,15 @@ func FromEnv() (*Storage, error) {
 
 	return &Storage{
 		endpoint:  parsed,
-		bucket:    bucket,
-		accessKey: accessKey,
-		secretKey: secretKey,
+		bucket:    c.Bucket,
+		accessKey: c.AccessKeyID,
+		secretKey: c.SecretAccessKey,
 		client:    &http.Client{Timeout: time.Minute},
+		now:       now,
 	}, nil
 }
 
-// Put envia o objeto (endereçamento por caminho: <endpoint>/<bucket>/<key>)
+// Put sends the object (path-style addressing: <endpoint>/<bucket>/<key>)
 func (s *Storage) Put(ctx context.Context, key string, data []byte, contentType string) error {
 	target := *s.endpoint
 	target.Path = "/" + s.bucket + "/" + key
@@ -81,7 +88,7 @@ func (s *Storage) Put(ctx context.Context, key string, data []byte, contentType 
 	req.Header.Set("Cache-Control", cacheControl)
 
 	payloadHash := sha256.Sum256(data)
-	s.sign(req, hex.EncodeToString(payloadHash[:]), time.Now())
+	s.sign(req, hex.EncodeToString(payloadHash[:]), s.now())
 
 	res, err := s.client.Do(req)
 	if err != nil {
@@ -97,9 +104,9 @@ func (s *Storage) Put(ctx context.Context, key string, data []byte, contentType 
 	return nil
 }
 
-// sign adiciona X-Amz-Date, X-Amz-Content-Sha256 e Authorization, assinando todos os
-// cabeçalhos já definidos mais o Host.
-// Referência: https://docs.aws.amazon.com/AmazonS3/latest/API/sig-v4-header-based-auth.html
+// sign adds X-Amz-Date, X-Amz-Content-Sha256 and Authorization, signing every header
+// already set plus Host.
+// Reference: https://docs.aws.amazon.com/AmazonS3/latest/API/sig-v4-header-based-auth.html
 func (s *Storage) sign(req *http.Request, payloadHash string, now time.Time) {
 	now = now.UTC()
 	amzDate := now.Format("20060102T150405Z")
@@ -128,7 +135,7 @@ func (s *Storage) sign(req *http.Request, payloadHash string, now time.Time) {
 	canonicalRequest := strings.Join([]string{
 		req.Method,
 		escapePath(req.URL.Path),
-		req.URL.RawQuery, // sem parâmetros no PUT
+		req.URL.RawQuery, // no parameters on PUT
 		canonicalHeaders.String(),
 		signedHeaders,
 		payloadHash,
@@ -154,7 +161,7 @@ func hmacSHA256(key []byte, data string) []byte {
 	return mac.Sum(nil)
 }
 
-// Codifica cada segmento do caminho como o S3 espera (RFC 3986: só A-Z a-z 0-9 - _ . ~ ficam como estão)
+// Encodes each path segment the way S3 expects (RFC 3986: only A-Z a-z 0-9 - _ . ~ stay as they are)
 func escapePath(path string) string {
 	var b strings.Builder
 

@@ -1,5 +1,5 @@
-import '../components/projectGrid/fc-project-grid.js'
-import { ListPage } from '../templates/list-page.js'
+import '../components/work-grid/fc-work-grid.js'
+import { ListPage } from './list-page.js'
 import { api } from '../scripts/api.js'
 
 class WorkPage extends ListPage {
@@ -11,11 +11,11 @@ class WorkPage extends ListPage {
     }
 
     createList() {
-        return document.createElement('fc-project-grid')
+        return document.createElement('fc-work-grid')
     }
 
-    renderItems(grid, projects) {
-        grid.projects = projects
+    renderItems(grid, works) {
+        grid.works = works
     }
 }
 

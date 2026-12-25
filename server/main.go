@@ -22,21 +22,26 @@ func main() {
 		}
 	}
 
-	config.StartDB()
+	db, err := config.OpenDB(config.DatabaseFromEnv())
+	if err != nil {
+		log.Fatalf("Failed to connect to database: %v", err)
+	}
+	log.Println("PostgreSQL connection established")
 
-	clientURL := os.Getenv("CLIENT_URL")
-	if clientURL == "" {
-		clientURL = "http://localhost:5173"
+	clientURL := envOr("CLIENT_URL", "http://localhost:5173")
+	clientDir := envOr("CLIENT_DIR", "../client")
+
+	site := &handlers.Site{
+		DB:        db,
+		URL:       os.Getenv("APP_URL"),
+		ImagesURL: os.Getenv("IMAGES_URL"),
 	}
 
 	mux := http.NewServeMux()
-	routes.SetupRoutes(mux)
-	serveClient(mux)
+	routes.SetupRoutes(mux, site)
+	serveClient(mux, site, clientDir)
 
-	port := os.Getenv("PORT")
-	if port == "" {
-		port = "8080"
-	}
+	port := envOr("APP_PORT", "8080")
 
 	if port[0] != ':' {
 		port = ":" + port
@@ -44,7 +49,7 @@ func main() {
 
 	server := &http.Server{
 		Addr:              port,
-		Handler:           httpx.Logger(httpx.CORS(clientURL, mux)),
+		Handler:           httpx.Logger(time.Now, httpx.CORS(clientURL, mux)),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      30 * time.Second,
@@ -59,24 +64,20 @@ func main() {
 	}
 }
 
-func serveClient(mux *http.ServeMux) {
-	clientDir := os.Getenv("CLIENT_DIR")
-	if clientDir == "" {
-		clientDir = "../client"
+func envOr(name string, fallback string) string {
+	if value := os.Getenv(name); value != "" {
+		return value
 	}
+	return fallback
+}
 
-	srcDir := filepath.Join(clientDir, "src")
-	favicon := filepath.Join(clientDir, "favicon.svg")
+func serveClient(mux *http.ServeMux, site *handlers.Site, clientDir string) {
+	mux.Handle("GET /src/", http.StripPrefix("/src", httpx.FileServer(filepath.Join(clientDir, "src"))))
 
-	mux.Handle("GET /src/", http.StripPrefix("/src", httpx.FileServer(srcDir)))
-	mux.HandleFunc("GET /favicon.svg", func(w http.ResponseWriter, r *http.Request) {
-		http.ServeFile(w, r, favicon)
-	})
+	servePage := site.ServePage(filepath.Join(clientDir, "index.html"))
 
-	servePage := handlers.ServePage(filepath.Join(clientDir, "index.html"))
-
-	// Tudo que nenhuma outra rota atendeu: JSON 404 em /api e, nas demais rotas,
-	// o index.html com os metadados da página (ou 404)
+	// Everything no other route handled: a JSON 404 under /api and, on other routes,
+	// index.html with the page's metadata (or a 404)
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/api" || strings.HasPrefix(r.URL.Path, "/api/") {
 			httpx.Error(w, http.StatusNotFound, "Route not found")

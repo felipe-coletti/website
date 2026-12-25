@@ -3,14 +3,14 @@ import { api, UnauthorizedError } from './api.js'
 const view = document.getElementById('view')
 const logoutButton = document.getElementById('logout')
 
-// Rotas por hash: #/works, #/works/new, #/works/:id
+// Hash routes: #/works, #/works/new, #/works/:id
 const routes = [
     { pattern: /^#\/works\/new$/, render: () => renderWorkForm(null) },
     { pattern: /^#\/works\/(\d+)$/, render: (id) => renderWorkForm(id) },
     { pattern: /^#\/works$/, render: () => renderWorks() }
 ]
 
-// Template que escapa os valores interpolados; trechos gerados por html`` (e listas deles) entram sem escapar
+// Template that escapes interpolated values; fragments built by html`` (and lists of them) go in unescaped
 class SafeHtml {
     constructor(value) { this.value = value }
     toString() { return this.value }
@@ -45,7 +45,7 @@ function formatDate(iso) {
     return iso ? new Date(iso).toLocaleString() : ''
 }
 
-// <input type="datetime-local"> trabalha com horário local, sem fuso: "2026-11-07T14:30"
+// <input type="datetime-local"> works in local time, without a time zone: "2026-11-07T14:30"
 function toLocalInput(iso) {
     if (!iso) return ''
     const date = new Date(iso)
@@ -98,8 +98,8 @@ function renderLogin() {
 
     const form = document.getElementById('login')
 
-    form.addEventListener('submit', async (e) => {
-        e.preventDefault()
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault()
 
         try {
             await api.login(form.password.value)
@@ -116,10 +116,10 @@ async function renderWorks() {
     logoutButton.hidden = false
     view.innerHTML = html`
         <div class="heading">
-            <h1>Projects</h1>
-            <a class="button" href="#/works/new">New project</a>
+            <h1>Works</h1>
+            <a class="button" href="#/works/new">New work</a>
         </div>
-        ${works.length === 0 ? html`<p class="muted">No projects yet.</p>` : html`
+        ${works.length === 0 ? html`<p class="muted">No works yet.</p>` : html`
         <table>
             <thead><tr><th>Title</th><th>Status</th><th>Publication</th><th>Cover</th></tr></thead>
             <tbody>
@@ -141,8 +141,8 @@ async function renderWorkForm(id) {
 
     logoutButton.hidden = false
     view.innerHTML = html`
-        <a href="#/works" class="back">← Projects</a>
-        <h1>${id ? work.title : 'New project'}</h1>
+        <a href="#/works" class="back">← Works</a>
+        <h1>${id ? work.title : 'New work'}</h1>
         ${id ? html`<p class="muted">URL: /work/${work.slug} · ${status(work)}</p>` : ''}
 
         <form class="card" id="work">
@@ -173,8 +173,8 @@ async function renderWorkForm(id) {
 
     const form = document.getElementById('work')
 
-    form.addEventListener('submit', async (e) => {
-        e.preventDefault()
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault()
 
         const input = {
             title: form.title.value,
@@ -208,20 +208,20 @@ async function renderWorkForm(id) {
 
     const cover = document.getElementById('cover')
 
-    document.getElementById('upload').addEventListener('click', async (e) => {
+    document.getElementById('upload').addEventListener('click', async (event) => {
         const file = cover.querySelector('input[type=file]').files[0]
         if (!file) return
 
-        e.target.disabled = true
-        e.target.textContent = 'Uploading...'
+        event.target.disabled = true
+        event.target.textContent = 'Uploading...'
 
         try {
             await api.works.uploadCover(id, file)
             render()
         } catch (error) {
             showError(cover, error)
-            e.target.disabled = false
-            e.target.textContent = 'Upload'
+            event.target.disabled = false
+            event.target.textContent = 'Upload'
         }
     })
 

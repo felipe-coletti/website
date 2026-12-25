@@ -1,5 +1,5 @@
 import { baseStyles, pageStyles } from '../styles/base.js'
-import { pageTitle } from '../routes.js'
+import { pageTitle } from '../scripts/routes.js'
 import { handleLinkClick } from '../scripts/navigation.js'
 
 const sheet = new CSSStyleSheet()
@@ -66,7 +66,7 @@ sheet.replaceSync(`
 `)
 
 export class DetailPage extends HTMLElement {
-    // Listagem para onde as tags levam (ex: '/blog' → /blog?tag=slug)
+    // Listing the tags link to (e.g. '/blog' → /blog?tag=slug)
     static listPath = ''
 
     constructor() {
@@ -148,7 +148,7 @@ export class DetailPage extends HTMLElement {
             link.className = 'tag'
             link.href = href
             link.textContent = tag.name
-            link.addEventListener('click', (e) => handleLinkClick(e, href))
+            link.addEventListener('click', (event) => handleLinkClick(event, href))
 
             li.append(link)
             return li

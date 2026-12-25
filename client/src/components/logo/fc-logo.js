@@ -50,7 +50,7 @@ class Logo extends HTMLElement {
         `
 
         const anchor = shadow.querySelector('a')
-        anchor.addEventListener('click', (e) => handleLinkClick(e, '/'))
+        anchor.addEventListener('click', (event) => handleLinkClick(event, '/'))
     }
 }
 

@@ -1,4 +1,4 @@
-import { DetailPage } from '../templates/detail-page.js'
+import { DetailPage } from './detail-page.js'
 import { api } from '../scripts/api.js'
 import { formatPostMeta } from '../scripts/format.js'
 

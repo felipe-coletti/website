@@ -13,6 +13,8 @@ const ThemeManager = {
 
         document.documentElement.setAttribute('data-theme', themeName)
 
+        // Storage can be blocked (private mode, site settings). The theme still applies; it just
+        // isn't remembered on the next visit, so there's nothing to show or log.
         try {
             localStorage.setItem(this.storageKey, themeName)
         } catch {}
@@ -28,6 +30,7 @@ const ThemeManager = {
     init() {
         let savedTheme = null
 
+        // Same as in setTheme: without storage, the default theme is used
         try {
             savedTheme = localStorage.getItem(this.storageKey)
         } catch {

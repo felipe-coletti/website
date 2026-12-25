@@ -26,7 +26,7 @@ class PostCard extends HTMLElement {
         this._link = shadow.querySelector('.link')
         this._title = shadow.querySelector('.title')
 
-        this._link.addEventListener('click', (e) => handleLinkClick(e, this.to))
+        this._link.addEventListener('click', (event) => handleLinkClick(event, this.to))
     }
 
     connectedCallback() {
@@ -39,13 +39,13 @@ class PostCard extends HTMLElement {
     }
 
     get to() { return this.getAttribute('to') || '#' }
-    set to(val) { this.setAttribute('to', val) }
+    set to(value) { this.setAttribute('to', value) }
 
     get date() { return this.getAttribute('date') || '' }
-    set date(val) { this.setAttribute('date', val) }
+    set date(value) { this.setAttribute('date', value) }
 
     get heading() { return this.getAttribute('heading') || 'Untitled' }
-    set heading(val) { this.setAttribute('heading', val) }
+    set heading(value) { this.setAttribute('heading', value) }
 
     _updateContent() {
         this._date.textContent = this.date

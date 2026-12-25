@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"html"
 	"io"
@@ -11,10 +12,7 @@ import (
 	"regexp"
 	"strings"
 	"unicode/utf8"
-	"website-backend/models"
 	"website-backend/queries"
-
-	"github.com/jackc/pgx/v5"
 )
 
 const (
@@ -29,7 +27,7 @@ var (
 	whitespace     = regexp.MustCompile(`\s+`)
 )
 
-// Espelha a tabela de client/src/routes.js
+// Mirrors the route table in client/src/scripts/routes.js
 var staticPages = map[string]string{
 	"/":        "",
 	"/work":    "Work",
@@ -46,9 +44,9 @@ type pageMeta struct {
 	image       string
 }
 
-// ServePage devolve o index.html com status e metadados (title, description, Open Graph)
-// da rota, para buscadores e prévias de links, que não executam o JavaScript do client.
-func ServePage(indexFile string) http.HandlerFunc {
+// ServePage returns index.html with the route's status and metadata (title, description, Open Graph),
+// for search engines and link previews, which don't run the client's JavaScript.
+func (s *Site) ServePage(indexFile string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		index, err := os.ReadFile(indexFile)
 		if err != nil {
@@ -57,8 +55,8 @@ func ServePage(indexFile string) http.HandlerFunc {
 			return
 		}
 
-		meta := resolvePage(r.Context(), r.URL.Path, defaultDescription(index))
-		page := injectMeta(string(index), meta, absoluteURL(r.URL.Path))
+		meta := s.resolvePage(r.Context(), r.URL.Path, defaultDescription(index))
+		page := injectMeta(string(index), meta, absoluteURL(s.URL, r.URL.Path))
 
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.WriteHeader(meta.status)
@@ -66,7 +64,7 @@ func ServePage(indexFile string) http.HandlerFunc {
 	}
 }
 
-func resolvePage(ctx context.Context, path string, fallbackDescription string) pageMeta {
+func (s *Site) resolvePage(ctx context.Context, path string, fallbackDescription string) pageMeta {
 	if len(path) > 1 {
 		path = strings.TrimRight(path, "/")
 	}
@@ -79,16 +77,16 @@ func resolvePage(ctx context.Context, path string, fallbackDescription string) p
 	}
 
 	if slug, ok := strings.CutPrefix(path, "/blog/"); ok && !strings.Contains(slug, "/") {
-		post, err := queries.GetPublished[models.Post](ctx, queries.Posts, slug)
+		post, err := queries.PublishedPost(ctx, s.DB, slug)
 		return detailMeta(meta, err, post.Title, post.Content)
 	}
 
 	if slug, ok := strings.CutPrefix(path, "/work/"); ok && !strings.Contains(slug, "/") {
-		work, err := queries.GetPublished[models.Work](ctx, queries.Works, slug)
+		work, err := queries.PublishedWork(ctx, s.DB, slug)
 		meta = detailMeta(meta, err, work.Title, work.Content)
 
 		if meta.status == http.StatusOK {
-			meta.image = work.CoverRef.LargestURL()
+			meta.image = work.CoverRef.LargestURL(s.ImagesURL)
 		}
 
 		return meta
@@ -98,11 +96,11 @@ func resolvePage(ctx context.Context, path string, fallbackDescription string) p
 }
 
 func detailMeta(meta pageMeta, err error, title string, content string) pageMeta {
-	if errors.Is(err, pgx.ErrNoRows) {
+	if errors.Is(err, sql.ErrNoRows) {
 		return notFoundMeta(meta)
 	}
 
-	// Falha no banco: entrega a página com os metadados padrão e deixa o client tentar
+	// Database failure: serve the page with the default metadata and let the client try
 	if err != nil {
 		log.Printf("Failed to load page metadata: %v", err)
 		return meta
@@ -148,7 +146,7 @@ func injectMeta(index string, meta pageMeta, url string) string {
 		`<meta property="og:description" content="` + escapedDescription + `">`,
 	}
 
-	// Com imagem, as prévias de links mostram a capa em destaque
+	// With an image, link previews show the cover prominently
 	if meta.image != "" {
 		tags = append(tags,
 			`<meta property="og:image" content="`+html.EscapeString(meta.image)+`">`,
@@ -179,7 +177,7 @@ func defaultDescription(index []byte) string {
 	return html.UnescapeString(strings.TrimSuffix(content, `">`))
 }
 
-// Primeiros caracteres do conteúdo em texto puro, cortados no fim de uma palavra
+// First characters of the content as plain text, cut at the end of a word
 func excerpt(content string) string {
 	text := html.UnescapeString(htmlTag.ReplaceAllString(content, " "))
 	text = strings.TrimSpace(whitespace.ReplaceAllString(text, " "))
@@ -198,9 +196,9 @@ func excerpt(content string) string {
 	return strings.TrimRight(cut, " .,;:") + "…"
 }
 
-// Sem SITE_URL configurada, og:url e canonical são omitidos
-func absoluteURL(path string) string {
-	siteURL := strings.TrimRight(os.Getenv("SITE_URL"), "/")
+// Without APP_URL, og:url and canonical are left out
+func absoluteURL(siteURL string, path string) string {
+	siteURL = strings.TrimRight(siteURL, "/")
 	if siteURL == "" {
 		return ""
 	}

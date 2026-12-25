@@ -8,9 +8,9 @@ import (
 	"strings"
 )
 
-// LoadEnv lê variáveis no formato KEY=VALUE de um arquivo .env, sem sobrescrever
-// as que já existem no ambiente. Aceita linhas em branco, comentários (#),
-// o prefixo "export " e valores entre aspas simples ou duplas.
+// LoadEnv reads KEY=VALUE variables from a .env file, without overwriting
+// the ones already in the environment. It accepts blank lines, comments (#),
+// the "export " prefix and values in single or double quotes.
 func LoadEnv(path string) error {
 	file, err := os.Open(path)
 	if err != nil {
@@ -50,7 +50,7 @@ func parseValue(value string) string {
 		}
 	}
 
-	// Comentário no fim de um valor sem aspas: KEY=valor # comentário
+	// Comment at the end of an unquoted value: KEY=value # comment
 	if i := strings.Index(value, " #"); i >= 0 {
 		value = strings.TrimSpace(value[:i])
 	}
@@ -58,7 +58,7 @@ func parseValue(value string) string {
 	return value
 }
 
-// IsNotExist indica que o arquivo .env não existe (opcional em produção)
+// IsNotExist reports that the .env file doesn't exist (optional in production)
 func IsNotExist(err error) bool {
 	return errors.Is(err, fs.ErrNotExist)
 }

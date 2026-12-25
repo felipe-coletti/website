@@ -14,12 +14,12 @@ export function isInternal(href) {
     }
 }
 
-export function handleLinkClick(e, href) {
-    if (e.defaultPrevented || e.button !== 0) return
-    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return
+export function handleLinkClick(event, href) {
+    if (event.defaultPrevented || event.button !== 0) return
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
     if (!href || !isInternal(href)) return
 
-    e.preventDefault()
+    event.preventDefault()
 
     const url = new URL(href, window.location.origin)
     navigate(url.pathname + url.search + url.hash)

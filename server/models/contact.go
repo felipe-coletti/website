@@ -1,6 +1,7 @@
 package models
 
-type ContactLink struct {
+// Contact is a way to reach the author, shown on the contact page in Position order.
+type Contact struct {
 	ID       uint   `json:"id"`
 	Type     string `json:"type"`
 	Label    string `json:"label"`

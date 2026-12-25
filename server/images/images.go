@@ -2,36 +2,36 @@ package images
 
 import (
 	"fmt"
-	"os"
 	"strconv"
 	"strings"
 )
 
-// Ref é o que fica salvo no banco (coluna JSONB, lida e gravada como JSON pelo pgx): a chave base no storage, o formato e as
-// larguras geradas. Cada variante fica em "<key>-<largura>.<ext>", ex: works/3f9c1a2b-960.jpg.
+// Ref is what the database stores (JSONB column): the base key in storage, the format and the
+// generated widths. Each variant lives at "<key>-<width>.<ext>", e.g. works/3f9c1a2b-960.jpg.
 type Ref struct {
 	Key    string `json:"key"`
 	Ext    string `json:"ext"`
 	Widths []int  `json:"widths"`
 }
 
-// Image é o que a API entrega ao client, pronto para <img src srcset>.
+// Image is what the API gives the client, ready for <img src srcset>.
 type Image struct {
 	Src    string `json:"src"`
 	Srcset string `json:"srcset"`
 }
 
-// Largura usada no src padrão (cards); o navegador escolhe outra pelo srcset quando precisa
+// Width used in the default src (cards); the browser picks another one through srcset when needed
 const defaultWidth = 960
 
+// VariantKey is the storage key of the variant with the given width.
 func (r Ref) VariantKey(width int) string {
 	return fmt.Sprintf("%s-%d.%s", r.Key, width, r.Ext)
 }
 
-// Image monta as URLs públicas a partir de IMAGES_URL (ex: https://img.felipecoletti.com).
-// Sem IMAGES_URL configurada, não há como montar as URLs e a imagem é omitida.
-func (r *Ref) Image() *Image {
-	baseURL := strings.TrimRight(os.Getenv("IMAGES_URL"), "/")
+// Image builds the public URLs from the images domain (IMAGES_URL, e.g. https://img.felipecoletti.com).
+// Without that domain the URLs can't be built, so the image is left out.
+func (r *Ref) Image(baseURL string) *Image {
+	baseURL = strings.TrimRight(baseURL, "/")
 
 	if r == nil || len(r.Widths) == 0 || baseURL == "" {
 		return nil
@@ -54,9 +54,9 @@ func (r *Ref) Image() *Image {
 	}
 }
 
-// LargestURL é usada no og:image, onde não existe srcset
-func (r *Ref) LargestURL() string {
-	baseURL := strings.TrimRight(os.Getenv("IMAGES_URL"), "/")
+// LargestURL is used in og:image, which has no srcset
+func (r *Ref) LargestURL(baseURL string) string {
+	baseURL = strings.TrimRight(baseURL, "/")
 
 	if r == nil || len(r.Widths) == 0 || baseURL == "" {
 		return ""

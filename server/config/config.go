@@ -1,48 +1,66 @@
 package config
 
 import (
-	"context"
-	"log"
+	"database/sql"
 	"os"
 	"strings"
 
-	"github.com/jackc/pgx/v5/pgxpool"
+	_ "github.com/lib/pq"
 )
 
-var DB *pgxpool.Pool
+// Database holds the connection settings; empty fields are left to the driver's defaults.
+type Database struct {
+	Host     string
+	Port     string
+	User     string
+	Password string
+	Name     string
+	SSLMode  string
+}
 
-func StartDB() {
-	settings := []struct{ key, env string }{
-		{"host", "DB_HOST"},
-		{"port", "DB_PORT"},
-		{"user", "DB_USER"},
-		{"password", "DB_PASSWORD"},
-		{"dbname", "DB_NAME"},
-		{"sslmode", "DB_SSLMODE"},
+// DatabaseFromEnv reads the DB_* variables; only the programs (cmd and main) call it
+func DatabaseFromEnv() Database {
+	return Database{
+		Host:     os.Getenv("DB_HOST"),
+		Port:     os.Getenv("DB_PORT"),
+		User:     os.Getenv("DB_USER"),
+		Password: os.Getenv("DB_PASSWORD"),
+		Name:     os.Getenv("DB_NAME"),
+		SSLMode:  os.Getenv("DB_SSLMODE"),
+	}
+}
+
+// OpenDB opens the connection pool and checks that the database responds
+func OpenDB(d Database) (*sql.DB, error) {
+	settings := []struct{ key, value string }{
+		{"host", d.Host},
+		{"port", d.Port},
+		{"user", d.User},
+		{"password", d.Password},
+		{"dbname", d.Name},
+		{"sslmode", d.SSLMode},
 	}
 
-	// Só entram as variáveis preenchidas: um valor vazio ("password= dbname=...")
-	// faria o parser ler o próximo par como valor
+	// Only filled values go in: an empty value ("password= dbname=...")
+	// would make the parser read the next pair as the value
 	var parts []string
 	for _, s := range settings {
-		if value := os.Getenv(s.env); value != "" {
-			parts = append(parts, s.key+"='"+dsnEscaper.Replace(value)+"'")
+		if s.value != "" {
+			parts = append(parts, s.key+"='"+dsnEscaper.Replace(s.value)+"'")
 		}
 	}
 
-	ctx := context.Background()
-
-	var err error
-	DB, err = pgxpool.New(ctx, strings.Join(parts, " "))
+	db, err := sql.Open("postgres", strings.Join(parts, " "))
 	if err != nil {
-		log.Fatalf("Failed to configure database: %v", err)
+		return nil, err
 	}
 
-	if err := DB.Ping(ctx); err != nil {
-		log.Fatalf("Failed to connect to database: %v", err)
+	if err := db.Ping(); err != nil {
+		db.Close()
+		return nil, err
 	}
 
-	log.Println("PostgreSQL connection established")
+	return db, nil
 }
 
 var dsnEscaper = strings.NewReplacer(`\`, `\\`, `'`, `\'`)

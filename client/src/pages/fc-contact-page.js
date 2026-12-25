@@ -5,7 +5,7 @@ import { api } from '../scripts/api.js'
 const sheet = new CSSStyleSheet()
 
 sheet.replaceSync(`
-    .links {
+    .contacts {
         display: flex;
         flex-direction: column;
         gap: 0.75rem;
@@ -24,12 +24,12 @@ class ContactPage extends HTMLElement {
             <main class="page section">
                 <h1>Contact</h1>
                 <p class="text message-text" role="status"></p>
-                <ul class="links" hidden></ul>
+                <ul class="contacts" hidden></ul>
             </main>
         `
 
         this._message = shadow.querySelector('.message-text')
-        this._links = shadow.querySelector('.links')
+        this._contacts = shadow.querySelector('.contacts')
     }
 
     connectedCallback() {
@@ -40,42 +40,42 @@ class ContactPage extends HTMLElement {
         this._setMessage('Loading...')
 
         try {
-            const links = await api.contacts.list()
+            const contacts = await api.contacts.list()
 
-            if (links.length === 0) {
-                this._setMessage('No contact links yet')
+            if (contacts.length === 0) {
+                this._setMessage('No contacts yet')
                 return
             }
 
-            this._render(links)
+            this._render(contacts)
         } catch (error) {
             console.error(error)
-            this._setMessage('Failed to load contact links')
+            this._setMessage('Failed to load contacts')
         }
     }
 
-    _render(links) {
-        const items = links.map(link => {
+    _render(contacts) {
+        const items = contacts.map(contact => {
             const li = document.createElement('li')
             const anchor = document.createElement('fc-link')
 
-            anchor.to = link.url
-            anchor.textContent = link.label
-            anchor.dataset.type = link.type
+            anchor.to = contact.url
+            anchor.textContent = contact.label
+            anchor.dataset.type = contact.type
 
             li.append(anchor)
             return li
         })
 
-        this._links.replaceChildren(...items)
-        this._links.hidden = false
+        this._contacts.replaceChildren(...items)
+        this._contacts.hidden = false
         this._message.hidden = true
     }
 
     _setMessage(message) {
         this._message.textContent = message
         this._message.hidden = false
-        this._links.hidden = true
+        this._contacts.hidden = true
     }
 }
 

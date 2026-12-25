@@ -69,7 +69,7 @@ CREATE TABLE about (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE TABLE contact_links (
+CREATE TABLE contacts (
     id       SERIAL PRIMARY KEY,
     type     TEXT NOT NULL CHECK (type ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
     label    TEXT NOT NULL,

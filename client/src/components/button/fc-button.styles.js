@@ -55,7 +55,7 @@ sheet.replaceSync(`
     button.disabled {
         cursor: not-allowed;
         opacity: 0.5;
-        pointer-events: none; /* Garante que não seja clicável */
+        pointer-events: none; /* Makes sure it can't be clicked */
     }
 `)
 

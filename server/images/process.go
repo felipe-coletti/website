@@ -13,7 +13,7 @@ import (
 	_ "image/gif"
 )
 
-// Larguras geradas para cada imagem (nunca maiores que a original)
+// Widths generated for each image (never wider than the original)
 var variantWidths = []int{480, 960, 1600}
 
 const (
@@ -21,17 +21,19 @@ const (
 	jpegQuality = 82
 )
 
+// ErrTooLarge is returned for images above the pixel limit, read from the header before the full decode.
 var ErrTooLarge = errors.New("image is too large")
 
+// Variant is one resized copy of an image, ready to be stored under Key.
 type Variant struct {
 	Key         string
 	Data        []byte
 	ContentType string
 }
 
-// Process decodifica a imagem enviada (JPEG, PNG ou GIF) e gera as variantes redimensionadas.
-// O nome vem do hash do conteúdo, então a mesma imagem sempre gera as mesmas chaves e as URLs
-// podem ter cache eterno. JPEG para fotos; PNG quando a imagem tem transparência.
+// Process decodes the uploaded image (JPEG, PNG or GIF) and generates the resized variants.
+// The name comes from a hash of the content, so the same image always gets the same keys and the
+// URLs can be cached forever. JPEG for photos; PNG when the image has transparency.
 func Process(data []byte, prefix string) (Ref, []Variant, error) {
 	config, _, err := image.DecodeConfig(bytes.NewReader(data))
 	if err != nil {
@@ -56,7 +58,7 @@ func Process(data []byte, prefix string) (Ref, []Variant, error) {
 		contentType = "image/png"
 	}
 
-	// RGBA (alfa pré-multiplicado): a média dos pixels não escurece as bordas transparentes
+	// RGBA (premultiplied alpha): averaging pixels doesn't darken transparent edges
 	bounds := decoded.Bounds()
 	source := image.NewRGBA(image.Rect(0, 0, bounds.Dx(), bounds.Dy()))
 	draw.Draw(source, source.Bounds(), decoded, bounds.Min, draw.Src)
@@ -86,7 +88,7 @@ func Process(data []byte, prefix string) (Ref, []Variant, error) {
 	return ref, variants, nil
 }
 
-// Larguras padrão menores que a original, mais a própria original (limitada à maior padrão)
+// Standard widths narrower than the original, plus the original itself (capped at the largest standard one)
 func widthsFor(sourceWidth int) []int {
 	var widths []int
 

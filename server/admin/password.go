@@ -11,8 +11,8 @@ import (
 	"strings"
 )
 
-// Hash de senha com PBKDF2-SHA256 da biblioteca padrão, no formato
-// pbkdf2-sha256:<iterações>:<salt>:<hash> (base64). 600 mil iterações, como recomenda a OWASP.
+// Password hash with PBKDF2-SHA256 from the standard library, in the format
+// pbkdf2-sha256:<iterations>:<salt>:<hash> (base64). 600,000 iterations, as OWASP recommends.
 const (
 	hashPrefix = "pbkdf2-sha256"
 	iterations = 600_000
@@ -22,6 +22,7 @@ const (
 
 var errInvalidHash = errors.New("invalid ADMIN_PASSWORD_HASH (generate it with: go run ./cmd/admin hash-password)")
 
+// HashPassword hashes the password with a new random salt, in the format ADMIN_PASSWORD_HASH expects.
 func HashPassword(password string) (string, error) {
 	salt := make([]byte, saltSize)
 	if _, err := rand.Read(salt); err != nil {

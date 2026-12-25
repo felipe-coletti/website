@@ -1,4 +1,4 @@
-import '../postCard/fc-post-card.js'
+import '../post-card/fc-post-card.js'
 import { formatPostMeta } from '../../scripts/format.js'
 
 const sheet = new CSSStyleSheet()
@@ -23,8 +23,8 @@ class PostList extends HTMLElement {
     }
 
     get posts() { return this._posts }
-    set posts(val) {
-        this._posts = Array.isArray(val) ? val : []
+    set posts(value) {
+        this._posts = Array.isArray(value) ? value : []
         this._render()
     }
 
