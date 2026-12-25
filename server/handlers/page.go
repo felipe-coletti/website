@@ -27,7 +27,7 @@ var (
 	whitespace     = regexp.MustCompile(`\s+`)
 )
 
-// Espelha a tabela de client/src/routes.js
+// Mirrors the route table in client/src/scripts/routes.js
 var staticPages = map[string]string{
 	"/":        "",
 	"/work":    "Work",

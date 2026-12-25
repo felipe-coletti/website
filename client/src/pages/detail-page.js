@@ -1,5 +1,5 @@
 import { baseStyles, pageStyles } from '../styles/base.js'
-import { pageTitle } from '../routes.js'
+import { pageTitle } from '../scripts/routes.js'
 import { handleLinkClick } from '../scripts/navigation.js'
 
 const sheet = new CSSStyleSheet()

@@ -1,4 +1,4 @@
-import { matchRoute, pageTitle } from '../../routes.js'
+import { matchRoute, pageTitle } from '../../scripts/routes.js'
 import { NAVIGATE_EVENT, ROUTE_RENDERED_EVENT } from '../../scripts/navigation.js'
 
 const sheet = new CSSStyleSheet()

@@ -72,13 +72,7 @@ func envOr(name string, fallback string) string {
 }
 
 func serveClient(mux *http.ServeMux, site *handlers.Site, clientDir string) {
-	srcDir := filepath.Join(clientDir, "src")
-	favicon := filepath.Join(clientDir, "favicon.svg")
-
-	mux.Handle("GET /src/", http.StripPrefix("/src", httpx.FileServer(srcDir)))
-	mux.HandleFunc("GET /favicon.svg", func(w http.ResponseWriter, r *http.Request) {
-		http.ServeFile(w, r, favicon)
-	})
+	mux.Handle("GET /src/", http.StripPrefix("/src", httpx.FileServer(filepath.Join(clientDir, "src"))))
 
 	servePage := site.ServePage(filepath.Join(clientDir, "index.html"))
 
