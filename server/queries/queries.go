@@ -60,11 +60,13 @@ func (t table) listPublished(tag string) (string, []any) {
 	return query + " ORDER BY e.published_at DESC", args
 }
 
+// PublishedPosts returns the published posts, newest first, filtered by tag when it isn't empty.
 func PublishedPosts(ctx context.Context, db *sql.DB, tag string) ([]models.Post, error) {
 	query, args := posts.listPublished(tag)
 	return all(ctx, db, scanPost, query, args...)
 }
 
+// PublishedWorks returns the published works, newest first, filtered by tag when it isn't empty.
 func PublishedWorks(ctx context.Context, db *sql.DB, tag string) ([]models.Work, error) {
 	query, args := works.listPublished(tag)
 	return all(ctx, db, scanWork, query, args...)
@@ -80,7 +82,7 @@ func PublishedWork(ctx context.Context, db *sql.DB, slug string) (models.Work, e
 	return one(ctx, db, scanWork, works.selectAll()+published+" AND e.slug = $1", slug)
 }
 
-// For the admin: everything, drafts and scheduled works included
+// AllWorks returns every work for the admin, drafts and scheduled works included, newest first
 func AllWorks(ctx context.Context, db *sql.DB) ([]models.Work, error) {
 	return all(ctx, db, scanWork, works.selectAll()+" ORDER BY e.created_at DESC")
 }
@@ -90,6 +92,7 @@ func WorkByID(ctx context.Context, db *sql.DB, id int) (models.Work, error) {
 	return one(ctx, db, scanWork, works.selectAll()+" AND e.id = $1", id)
 }
 
+// Tags returns every tag.
 func Tags(ctx context.Context, db *sql.DB) ([]models.Tag, error) {
 	return all(ctx, db, scanTag, "SELECT id, name, slug FROM tags ORDER BY id")
 }
@@ -115,6 +118,7 @@ func About(ctx context.Context, db *sql.DB) (models.About, error) {
 	}, "SELECT title, content, updated_at FROM about WHERE id = 1")
 }
 
+// Contacts returns every contact in display order.
 func Contacts(ctx context.Context, db *sql.DB) ([]models.Contact, error) {
 	return all(ctx, db, func(row scanner) (c models.Contact, err error) {
 		err = row.Scan(&c.ID, &c.Type, &c.Label, &c.URL, &c.Position)

@@ -21,8 +21,10 @@ const (
 	jpegQuality = 82
 )
 
+// ErrTooLarge is returned for images above the pixel limit, read from the header before the full decode.
 var ErrTooLarge = errors.New("image is too large")
 
+// Variant is one resized copy of an image, ready to be stored under Key.
 type Variant struct {
 	Key         string
 	Data        []byte

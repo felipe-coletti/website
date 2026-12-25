@@ -2,6 +2,7 @@ package models
 
 import "time"
 
+// Post is a blog post; it is public once IsPublished is set and PublishedAt has passed.
 type Post struct {
 	ID          uint       `json:"id"`
 	Title       string     `json:"title"`

@@ -22,6 +22,7 @@ const (
 
 var errInvalidHash = errors.New("invalid ADMIN_PASSWORD_HASH (generate it with: go run ./cmd/admin hash-password)")
 
+// HashPassword hashes the password with a new random salt, in the format ADMIN_PASSWORD_HASH expects.
 func HashPassword(password string) (string, error) {
 	salt := make([]byte, saltSize)
 	if _, err := rand.Read(salt); err != nil {

@@ -8,6 +8,7 @@ import (
 	_ "github.com/lib/pq"
 )
 
+// Database holds the connection settings; empty fields are left to the driver's defaults.
 type Database struct {
 	Host     string
 	Port     string

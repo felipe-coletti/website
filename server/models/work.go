@@ -5,6 +5,8 @@ import (
 	"website-backend/images"
 )
 
+// Work is a portfolio work; it is public once IsPublished is set and PublishedAt has passed.
+// CoverRef is what the database stores; Cover is built from it by ResolveCover.
 type Work struct {
 	ID          uint          `json:"id"`
 	Title       string        `json:"title"`

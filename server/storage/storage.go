@@ -24,8 +24,10 @@ const cacheControl = "public, max-age=31536000, immutable"
 // R2 accepts "auto" as the region
 const region = "auto"
 
+// ErrNotConfigured is returned by New when a required R2_* variable is empty.
 var ErrNotConfigured = errors.New("storage is not configured (R2_* variables)")
 
+// Storage sends objects to one bucket.
 type Storage struct {
 	endpoint  *url.URL
 	bucket    string

@@ -5,7 +5,7 @@ import (
 	"website-backend/handlers"
 )
 
-// "GET ..." patterns also answer HEAD
+// SetupRoutes registers the public, read-only API on mux. "GET ..." patterns also answer HEAD.
 func SetupRoutes(mux *http.ServeMux, site *handlers.Site) {
 	mux.HandleFunc("GET /api/tags", site.GetTags)
 	mux.HandleFunc("GET /api/tags/{slug}", site.GetTagBySlug)

@@ -25,6 +25,7 @@ type Image struct {
 // Width used in the default src (cards); the browser picks another one through srcset when needed
 const defaultWidth = 960
 
+// VariantKey is the storage key of the variant with the given width.
 func (r Ref) VariantKey(width int) string {
 	return fmt.Sprintf("%s-%d.%s", r.Key, width, r.Ext)
 }

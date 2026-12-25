@@ -12,6 +12,7 @@ import (
 	"time"
 )
 
+// JSON writes value as the response body with the given status; if it can't be encoded, it responds 500.
 func JSON(w http.ResponseWriter, status int, value any) {
 	body, err := json.Marshal(value)
 	if err != nil {
@@ -25,6 +26,7 @@ func JSON(w http.ResponseWriter, status int, value any) {
 	w.Write(body)
 }
 
+// Error responds with {"error": message} and the given status.
 func Error(w http.ResponseWriter, status int, message string) {
 	JSON(w, status, map[string]string{"error": message})
 }
