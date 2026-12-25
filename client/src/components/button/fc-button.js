@@ -11,9 +11,9 @@ class Button extends HTMLElement {
         const shadow = this.attachShadow({ mode: 'open' })
     
         shadow.adoptedStyleSheets = [buttonStyles]
-        shadow.innerHTML = `<button id="btn"><slot id="label"></slot></button>`
+        shadow.innerHTML = `<button id="button"><slot id="label"></slot></button>`
     
-        this._btn = shadow.getElementById('btn')
+        this._button = shadow.getElementById('button')
         this._label = shadow.getElementById('label')
         this._handleClick = this._handleClick.bind(this)
     }
@@ -30,11 +30,11 @@ class Button extends HTMLElement {
     }
 
     get variant() { return this.getAttribute('variant') || 'filled' }
-    set variant(val) { this.setAttribute('variant', val) }
+    set variant(value) { this.setAttribute('variant', value) }
 
     get disabled() { return this.hasAttribute('disabled') }
-    set disabled(val) {
-        if (val) this.setAttribute('disabled', '')
+    set disabled(value) {
+        if (value) this.setAttribute('disabled', '')
         else this.removeAttribute('disabled')
     }
 
@@ -48,10 +48,10 @@ class Button extends HTMLElement {
         }
     }
 
-    _handleClick(e) {
+    _handleClick(event) {
         if (this.hasAttribute('disabled')) {
-            e.preventDefault()
-            e.stopImmediatePropagation()
+            event.preventDefault()
+            event.stopImmediatePropagation()
         }
     }
 
@@ -60,25 +60,25 @@ class Button extends HTMLElement {
     }
 
     _updateClasses() {
-        this._btn.classList.remove('filled', 'outline', 'ghost', 'icon-only', 'disabled')
+        this._button.classList.remove('filled', 'outline', 'ghost', 'icon-only', 'disabled')
 
         const variant = this.getAttribute('variant') || 'filled'
         
         if (['filled', 'outline', 'ghost'].includes(variant)) {
-            this._btn.classList.add(variant)
+            this._button.classList.add(variant)
         } else {
-            this._btn.classList.add('filled')
+            this._button.classList.add('filled')
         }
 
         if (this.hasAttribute('icon-only')) {
-            this._btn.classList.add('icon-only')
+            this._button.classList.add('icon-only')
         }
 
         if (this.hasAttribute('disabled')) {
-            this._btn.classList.add('disabled')
-            this._btn.setAttribute('disabled', '')
+            this._button.classList.add('disabled')
+            this._button.setAttribute('disabled', '')
         } else {
-            this._btn.removeAttribute('disabled')
+            this._button.removeAttribute('disabled')
         }
     }
 }

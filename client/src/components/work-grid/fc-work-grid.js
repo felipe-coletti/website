@@ -22,8 +22,8 @@ class WorkGrid extends HTMLElement {
     }
 
     get works() { return this._works }
-    set works(val) {
-        this._works = Array.isArray(val) ? val : []
+    set works(value) {
+        this._works = Array.isArray(value) ? value : []
         this._render()
     }
 

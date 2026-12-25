@@ -51,7 +51,7 @@ class Link extends HTMLElement {
         `
 
         this._anchor = shadow.querySelector('a')
-        this._anchor.addEventListener('click', (e) => handleLinkClick(e, this.to))
+        this._anchor.addEventListener('click', (event) => handleLinkClick(event, this.to))
     }
 
     connectedCallback() {
@@ -64,7 +64,7 @@ class Link extends HTMLElement {
     }
 
     get to() { return this.getAttribute('to') || '#' }
-    set to(val) { this.setAttribute('to', val) }
+    set to(value) { this.setAttribute('to', value) }
 
     _update() {
         this._anchor.setAttribute('href', this.to)

@@ -90,7 +90,7 @@ class WorkCard extends HTMLElement {
         this._image = shadow.querySelector('.image')
         this._title = shadow.querySelector('.title')
 
-        this._link.addEventListener('click', (e) => handleLinkClick(e, this.to))
+        this._link.addEventListener('click', (event) => handleLinkClick(event, this.to))
     }
 
     connectedCallback() {
@@ -103,23 +103,23 @@ class WorkCard extends HTMLElement {
     }
 
     get to() { return this.getAttribute('to') || '#' }
-    set to(val) { this.setAttribute('to', val) }
+    set to(value) { this.setAttribute('to', value) }
 
     get src() { return this.getAttribute('src') || '' }
-    set src(val) {
-        if (val) this.setAttribute('src', val)
+    set src(value) {
+        if (value) this.setAttribute('src', value)
         else this.removeAttribute('src')
     }
 
     // Available cover widths (e.g. "a-480.jpg 480w, a-960.jpg 960w"); the browser picks the smallest one that fits
     get srcset() { return this.getAttribute('srcset') || '' }
-    set srcset(val) {
-        if (val) this.setAttribute('srcset', val)
+    set srcset(value) {
+        if (value) this.setAttribute('srcset', value)
         else this.removeAttribute('srcset')
     }
 
     get heading() { return this.getAttribute('heading') || 'Untitled' }
-    set heading(val) { this.setAttribute('heading', val) }
+    set heading(value) { this.setAttribute('heading', value) }
 
     _updateContent() {
         this._link.setAttribute('href', this.to)

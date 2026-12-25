@@ -122,7 +122,7 @@ class Header extends HTMLElement {
         this._tabs = [...shadow.querySelectorAll('.tab')]
 
         for (const tab of this._tabs) {
-            tab.addEventListener('click', (e) => handleLinkClick(e, tab.getAttribute('href')))
+            tab.addEventListener('click', (event) => handleLinkClick(event, tab.getAttribute('href')))
         }
 
         this._handleRouteRendered = () => this._updateActiveTab()

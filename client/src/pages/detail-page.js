@@ -148,7 +148,7 @@ export class DetailPage extends HTMLElement {
             link.className = 'tag'
             link.href = href
             link.textContent = tag.name
-            link.addEventListener('click', (e) => handleLinkClick(e, href))
+            link.addEventListener('click', (event) => handleLinkClick(event, href))
 
             li.append(link)
             return li

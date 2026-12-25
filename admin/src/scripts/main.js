@@ -98,8 +98,8 @@ function renderLogin() {
 
     const form = document.getElementById('login')
 
-    form.addEventListener('submit', async (e) => {
-        e.preventDefault()
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault()
 
         try {
             await api.login(form.password.value)
@@ -173,8 +173,8 @@ async function renderWorkForm(id) {
 
     const form = document.getElementById('work')
 
-    form.addEventListener('submit', async (e) => {
-        e.preventDefault()
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault()
 
         const input = {
             title: form.title.value,
@@ -208,20 +208,20 @@ async function renderWorkForm(id) {
 
     const cover = document.getElementById('cover')
 
-    document.getElementById('upload').addEventListener('click', async (e) => {
+    document.getElementById('upload').addEventListener('click', async (event) => {
         const file = cover.querySelector('input[type=file]').files[0]
         if (!file) return
 
-        e.target.disabled = true
-        e.target.textContent = 'Uploading...'
+        event.target.disabled = true
+        event.target.textContent = 'Uploading...'
 
         try {
             await api.works.uploadCover(id, file)
             render()
         } catch (error) {
             showError(cover, error)
-            e.target.disabled = false
-            e.target.textContent = 'Upload'
+            event.target.disabled = false
+            event.target.textContent = 'Upload'
         }
     })
 

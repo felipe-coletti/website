@@ -23,8 +23,8 @@ class PostList extends HTMLElement {
     }
 
     get posts() { return this._posts }
-    set posts(val) {
-        this._posts = Array.isArray(val) ? val : []
+    set posts(value) {
+        this._posts = Array.isArray(value) ? value : []
         this._render()
     }
 

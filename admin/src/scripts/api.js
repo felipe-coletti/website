@@ -10,14 +10,14 @@ async function request(method, path, body) {
         options.body = JSON.stringify(body)
     }
 
-    const res = await fetch(path, options)
+    const response = await fetch(path, options)
 
-    if (res.status === 401 && path !== '/api/login') throw new UnauthorizedError()
-    if (res.status === 204) return null
+    if (response.status === 401 && path !== '/api/login') throw new UnauthorizedError()
+    if (response.status === 204) return null
 
-    const data = await res.json().catch(() => null)
+    const data = await response.json().catch(() => null)
 
-    if (!res.ok) throw new Error(data?.error ?? `Request failed with status ${res.status}`)
+    if (!response.ok) throw new Error(data?.error ?? `Request failed with status ${response.status}`)
 
     return data
 }

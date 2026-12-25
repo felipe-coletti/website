@@ -38,7 +38,7 @@ class Router extends HTMLElement {
         this._hasRendered = false
 
         this._handlePopState = () => this._render()
-        this._handleNavigate = (e) => this.navigate(e.detail.path)
+        this._handleNavigate = (event) => this.navigate(event.detail.path)
     }
 
     connectedCallback() {
