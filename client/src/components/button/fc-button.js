@@ -56,7 +56,7 @@ class Button extends HTMLElement {
     }
 
     _updateContent() {
-        this._label.textContent = this.getAttribute('text') || 'Ação'
+        this._label.textContent = this.getAttribute('text') || 'Action'
     }
 
     _updateClasses() {
