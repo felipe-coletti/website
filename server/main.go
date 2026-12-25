@@ -49,7 +49,7 @@ func main() {
 
 	server := &http.Server{
 		Addr:              port,
-		Handler:           httpx.Logger(httpx.CORS(clientURL, mux)),
+		Handler:           httpx.Logger(time.Now, httpx.CORS(clientURL, mux)),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      30 * time.Second,

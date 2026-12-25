@@ -50,10 +50,10 @@ func (r *statusRecorder) Write(body []byte) (int, error) {
 	return r.ResponseWriter.Write(body)
 }
 
-// Logger logs each request and responds 500 if a handler panics
-func Logger(next http.Handler) http.Handler {
+// Logger logs each request with the duration measured by now, and responds 500 if a handler panics
+func Logger(now func() time.Time, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		start := time.Now()
+		start := now()
 		rec := &statusRecorder{ResponseWriter: w}
 
 		defer func() {
@@ -67,7 +67,7 @@ func Logger(next http.Handler) http.Handler {
 				}
 			}
 
-			log.Printf("%3d | %10v | %-7s %s", rec.status, time.Since(start).Round(time.Microsecond), r.Method, r.URL.RequestURI())
+			log.Printf("%3d | %10v | %-7s %s", rec.status, now().Sub(start).Round(time.Microsecond), r.Method, r.URL.RequestURI())
 		}()
 
 		next.ServeHTTP(rec, r)

@@ -76,7 +76,7 @@ func (a *App) Handler(adminDir string) http.Handler {
 		httpx.Error(w, http.StatusNotFound, "Route not found")
 	})
 
-	return httpx.Logger(a.localOnly(mux))
+	return httpx.Logger(a.now, a.localOnly(mux))
 }
 
 // Accepts only requests addressed to the local admin itself. Host blocks DNS rebinding
