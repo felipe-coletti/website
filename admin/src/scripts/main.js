@@ -90,7 +90,7 @@ function renderLogin() {
     view.innerHTML = `
         <form class="card login" id="login">
             <h1>Log in</h1>
-            <label>Password <input type="password" name="password" autocomplete="current-password" required autofocus></label>
+            <label>Password <input type="password" name="password" autocomplete="current-password" autofocus required></label>
             <p class="error" hidden></p>
             <button type="submit">Log in</button>
         </form>
@@ -146,7 +146,7 @@ async function renderWorkForm(id) {
         ${id ? html`<p class="muted">URL: /work/${work.slug} · ${status(work)}</p>` : ''}
 
         <form class="card" id="work">
-            <label>Title <input name="title" required value="${work.title}"></label>
+            <label>Title <input type="text" name="title" value="${work.title}" required></label>
             <label>Content (HTML) <textarea name="content" rows="14">${work.content ?? ''}</textarea></label>
             <label class="inline"><input type="checkbox" name="isPublished" ${work.isPublished ? html`checked` : ''}> Published</label>
             <label>Publication date <input type="datetime-local" name="publishedAt" value="${toLocalInput(work.publishedAt)}"></label>
