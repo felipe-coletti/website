@@ -1,7 +1,30 @@
+@font-face {
+	font-display: swap;
+	font-family: 'Cormorant Garamond';
+	font-weight: 500;
+	src: url('../assets/fonts/cormorant-garamond.woff2') format('woff2');
+}
+
+@font-face {
+	font-display: swap;
+	font-family: 'Raleway';
+	font-style: normal;
+	font-weight: 100 900;
+	src: url('../assets/fonts/raleway.woff2') format('woff2');
+}
+
+@font-face {
+	font-display: swap;
+	font-family: 'Raleway';
+	font-style: italic;
+	font-weight: 100 900;
+	src: url('../assets/fonts/raleway-italic.woff2') format('woff2');
+}
+
 :root {
-	--font-heading: serif;
-	--font-text: sans-serif;
-	--font-weight-heading: 400;
+	--font-heading: 'Cormorant Garamond', serif;
+	--font-text: 'Raleway', sans-serif;
+	--font-weight-heading: 500;
 	--page-limit: 50rem;
 	--text-h1: 2rem;
 	--text-h2: 1.75rem;
@@ -23,6 +46,7 @@ body {
 	display: flex;
 	flex-direction: column;
 	font-family: var(--font-text);
+	font-variant-numeric: lining-nums;
 	min-height: 100vh;
 	transition: background-color 0.2s ease, color 0.2s ease;
 }

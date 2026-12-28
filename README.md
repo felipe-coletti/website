@@ -11,3 +11,5 @@ On the server, the handlers call the queries directly, with no service layer in 
 ## License
 
 The code is licensed under the MIT License. This excludes the visual identity (styles, colors, themes, and icons) and the content (texts and posts).
+
+The fonts, Cormorant Garamond and Raleway, are under the SIL Open Font License 1.1; each license is next to its font in `client/src/assets/fonts`. The site serves them itself, so that no visit is reported to a font service.
