@@ -35,7 +35,7 @@ export class ListPage extends HTMLElement {
         shadow.innerHTML = `
             <main class="page section">
                 <h1></h1>
-                <input class="search" type="search" name="search" autocomplete="off">
+                <input type="search" class="search" name="search" autocomplete="off">
                 <div class="message" role="status"><p class="text"></p></div>
                 <div class="results" hidden></div>
             </main>
