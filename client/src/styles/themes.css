@@ -1,5 +1,5 @@
 [data-theme='light'] {
-	--color-highlight: #5c1a1a;
+	--color-negative: #5c1a1a;
 
 	--color-surface-default: #ffffff;
 	--color-surface-muted: #f7f7f7;
@@ -20,7 +20,7 @@
 }
 
 [data-theme='dim'] {
-	--color-highlight: #ee4444;
+	--color-negative: #ee4444;
 
 	--color-surface-default: #1a1a1a;
 	--color-surface-muted: #2a2a2a;
@@ -41,7 +41,7 @@
 }
 
 [data-theme='dark'] {
-	--color-highlight: #e63232;
+	--color-negative: #e63232;
 
 	--color-surface-default: #0a0a0a;
 	--color-surface-muted: #141414;
